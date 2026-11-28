@@ -1,0 +1,74 @@
+---
+import { formatLakh, formatPKR } from 'pakdatakit/format';
+import { amountInWords } from 'pakdatakit/words';
+import ToolPage from '../../components/ToolPage.astro';
+import AmountWordsTool from '../../components/tools/AmountWordsTool.tsx';
+
+// Common amounts, written out at build time by the library itself.
+const COMMON: [string, number][] = [
+  ['1 lakh', 100_000],
+  ['5 lakh', 500_000],
+  ['1 million', 1_000_000],
+  ['1.5 million', 1_500_000],
+  ['1.7 million', 1_700_000],
+  ['2.5 million', 2_500_000],
+  ['5 million', 5_000_000],
+  ['1 crore', 10_000_000],
+  ['2.25 crore', 22_500_000],
+  ['10 crore', 100_000_000],
+  ['1 arab (1 billion)', 1_000_000_000],
+];
+const rows = COMMON.map(([label, n]) => ({
+  label,
+  figures: formatPKR(n),
+  lakh: formatLakh(n),
+  words: amountInWords(n),
+  cheque: amountInWords(n, { cheque: true }),
+}));
+const million = amountInWords(1_700_000, { cheque: true });
+---
+
+<ToolPage
+  title="Amount in words: rupees in lakh and crore"
+  description="Write any rupee amount in words, the Pakistani way with lakh and crore, in English and Urdu, plus cheque style (Rupees … Only). Free, runs in your browser."
+  appName="Pakistani rupees in words"
+  path="/tools/amount-in-words/"
+  code={[{ module: 'words' }]}
+  guide="/docs/words/"
+>
+  <AmountWordsTool client:load />
+  <h2 id="common">Common amounts in words</h2>
+  <div class="pdk-table-wrap" tabindex="0" aria-label="Common amounts in words">
+    <table class="pdk-table">
+      <thead>
+        <tr>
+          <th scope="col">Amount</th>
+          <th scope="col">In figures</th>
+          <th scope="col">Lakh and crore</th>
+          <th scope="col">In words</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <td>{r.label}</td>
+              <td class="mono">{r.figures}</td>
+              <td>{r.lakh}</td>
+              <td>{r.words}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <h2 id="million-lakh">Million, lakh and crore</h2>
+  <p>
+    Pakistan counts in lakh and crore: 1 lakh is 100,000, 10 lakh is 1 million, 1 crore is 10 million, and 1 arab is 1
+    billion. So 1.7 million rupees is 17 lakh, written on a cheque as “{million}”.
+  </p>
+  <p>
+    Cheque style puts “Rupees” first and “Only” last, with each word capitalised. Paisa are written after “and”, as
+    in “{amountInWords(125000.5, { cheque: true })}”.
+  </p>
+</ToolPage>

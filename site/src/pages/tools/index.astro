@@ -15,6 +15,7 @@ const groups: [string, [string, string, string][]][] = [
     'Banking and bills',
     [
       ['IBAN checker', 'iban', "Check a Pakistani IBAN's check digits and find its bank."],
+      ['Amount in words', 'amount-in-words', 'Write a rupee amount in words with lakh and crore, in English or Urdu, plain or cheque style.'],
       ['Bill number checker', 'bills', 'Check electricity reference numbers, customer IDs, K-Electric accounts and SNGPL or SSGC gas numbers, one at a time or from a CSV.'],
     ],
   ],
@@ -47,7 +48,8 @@ const groups: [string, [string, string, string][]][] = [
   <p>
     Each tool runs in your browser: nothing you type is uploaded, and it works offline once loaded. Each shows the
     same check in code, in TypeScript, Python, Dart, C# and PHP. To try every module, see the
-    <a href="/playground/">playground</a>.
+    <a href="/playground/">playground</a>. For dates, see
+    <a href="/holidays/">Pakistan public holidays</a> by year.
   </p>
   {
     groups.map(([group, tools]) => (

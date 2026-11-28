@@ -8,6 +8,30 @@ head:
 
 import LangTabs from '../../../components/LangTabs.astro';
 import HolidaysWidget from '../../../components/widgets/HolidaysWidget.tsx';
+import CtaCard from '../../../components/CtaCard.astro';
+
+<CtaCard
+  title="Looking for this year's holidays?"
+  description="Every federal public holiday in 2026 and 2027, with dates and days of the week."
+  href="/holidays/2027/"
+  button="Holidays 2027"
+  label="Pakistan public holidays by year"
+>
+  <svg
+    class="pdk-cta-glyph"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="3.5" y="5" width="17" height="15" rx="2" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </svg>
+</CtaCard>
 
 `import { getPakistanHolidays, getHolidaysOn, isPakistanHoliday } from 'pakdatakit/holidays'`
 

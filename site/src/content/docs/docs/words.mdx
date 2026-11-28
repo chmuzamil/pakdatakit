@@ -8,6 +8,29 @@ head:
 
 import LangTabs from '../../../components/LangTabs.astro';
 import WordsWidget from '../../../components/widgets/WordsWidget.tsx';
+import CtaCard from '../../../components/CtaCard.astro';
+
+<CtaCard
+  title="Just need an amount in words?"
+  description="Type any amount and get it in words, in English or Urdu, plain or cheque style. No code needed."
+  href="/tools/amount-in-words/"
+  button="Write it in words"
+  label="Amount in words tool"
+>
+  <svg
+    class="pdk-cta-glyph"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M4 7h16M4 12h10M4 17h7" />
+  </svg>
+</CtaCard>
 
 `import { numberToWords, amountInWords } from 'pakdatakit/words'`
 

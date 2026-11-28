@@ -242,6 +242,7 @@ export default defineConfig({
             { label: 'Phone number checker', link: '/tools/phone/' },
             { label: 'IBAN checker', link: '/tools/iban/' },
             { label: 'Bill number checker', link: '/tools/bills/' },
+            { label: 'Amount in words', link: '/tools/amount-in-words/' },
             { label: 'Salary tax calculator', link: '/tools/salary-tax/' },
             { label: 'Sales tax calculator', link: '/tools/sales-tax/' },
             {
@@ -250,6 +251,7 @@ export default defineConfig({
             },
             { label: 'Postal code finder', link: '/tools/postal-code/' },
             { label: 'Postal codes by city', link: '/postal-codes/' },
+            { label: 'Public holidays', link: '/holidays/' },
             { label: 'Delivery address score', link: '/tools/address-score/' },
             { label: 'Urdu text tools', link: '/tools/urdu-text/' },
             { label: 'Playground', link: '/playground/' },

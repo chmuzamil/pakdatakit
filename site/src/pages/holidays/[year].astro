@@ -1,0 +1,92 @@
+---
+/** /holidays/<year>/: Pakistan's federal public holidays for one year. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+import { HOLIDAY_YEARS, dateRange, holidayRows } from '../../lib/holiday-pages';
+
+export function getStaticPaths() {
+  return HOLIDAY_YEARS.map((year) => ({ params: { year: String(year) }, props: { year } }));
+}
+
+const { year } = Astro.props as { year: number };
+const rows = holidayRows(year);
+const estimated = rows.some((r) => r.estimated);
+// Distinct dates: in 2026 Youm-e-Takbeer falls on an Eid ul Adha day.
+const days = new Set(rows.filter((r) => !r.christiansOnly).flatMap((r) => r.dates)).size;
+const other = HOLIDAY_YEARS.filter((y) => y !== year);
+const eid = rows.find((r) => r.id === 'eid-ul-fitr');
+const eidText = eid ? dateRange(eid.dates).date : '';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: `Pakistan public holidays ${year}`,
+    description: `Every federal public holiday in Pakistan in ${year}, with dates and days of the week: Eid ul Fitr ${eidText}${estimated ? ' (estimated)' : ''}, Eid ul Adha, Ashura, 14 August and more.`,
+    tableOfContents: false,
+  }}
+>
+  <p>
+    The federal government's public holidays for {year}: {days} days off for everyone, plus 26 December for Christian
+    employees.
+    {
+      estimated
+        ? ' Eid, Ashura and Eid Milad un Nabi depend on the sighting of the moon. Their dates below are estimates from the Islamic calendar until the Cabinet Division announces them, and may move by a day or two.'
+        : ' Eid, Ashura and Eid Milad un Nabi are the dates the government announced; each links to its notification.'
+    }
+  </p>
+  <div class="pdk-table-wrap" tabindex="0" aria-label={`Public holidays in ${year}`}>
+    <table class="pdk-table">
+      <thead>
+        <tr>
+          <th scope="col">Holiday</th>
+          <th scope="col">Date</th>
+          <th scope="col">Day</th>
+          <th scope="col">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => {
+            const { date, days } = dateRange(r.dates);
+            return (
+              <tr>
+                <td>{r.name}</td>
+                <td>{date}</td>
+                <td>{days}</td>
+                <td>
+                  {r.christiansOnly
+                    ? 'Christian employees only'
+                    : r.estimated
+                      ? 'Estimate: depends on the moon'
+                      : r.source
+                        ? <a href={r.source}>Announced</a>
+                        : 'Fixed date'}
+                </td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="pdk-note">
+    Federal holidays only. Provinces sometimes add their own, and optional holidays such as Shab-e-Barat and Easter
+    are not listed. Data from Cabinet Division notifications and State Bank circulars; see <a href="/data/">where
+    the data comes from</a>.
+  </p>
+  <p>
+    {other.map((y) => <a href={`/holidays/${y}/`}>Pakistan public holidays {y}</a>)}
+  </p>
+  <h2 id="developers">Use this data in your app</h2>
+  <p>
+    The same list is in the free <a href="/docs/holidays/">pakdatakit/holidays</a> module, offline, in TypeScript,
+    Python, Dart, C# and PHP, for any year from 1948.
+  </p>
+  <Code
+    lang="ts"
+    code={`import { getPakistanHolidays, isPakistanHoliday } from 'pakdatakit/holidays';
+
+getPakistanHolidays(${year});         // every holiday in ${year}, in date order
+isPakistanHoliday('${year}-08-14');   // true`}
+  />
+</StarlightPage>

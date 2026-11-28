@@ -72,6 +72,13 @@ export function sourcesFor(path) {
       `site/src/pages/tools/${rest[0]}.astro`,
       'site/src/components/tools',
     ];
+  if (top === 'holidays')
+    return [
+      'data/holidays.json',
+      'src/holidays.ts',
+      'site/src/pages/holidays',
+      'site/src/lib/holiday-pages.ts',
+    ];
   if (top === 'postal-codes')
     return [
       'data/post-offices.json',

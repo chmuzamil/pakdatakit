@@ -60,6 +60,10 @@ const PAGES = [
   '/tools/fbr-invoice-validator/',
   '/tools/urdu-text/',
   '/tools/postal-code/',
+  '/tools/amount-in-words/',
+  '/holidays/',
+  '/holidays/2026/',
+  '/holidays/2027/',
   '/postal-codes/',
   '/postal-codes/lahore/',
   '/postal-codes/punjab/',
@@ -173,6 +177,7 @@ const TOOLS = [
   },
   { path: '/tools/urdu-text/', text: 'Lahore 2026' },
   { path: '/tools/postal-code/', text: 'Gulberg' },
+  { path: '/tools/amount-in-words/', text: '1,25,000.50' },
   { path: '/playground/cnic/', text: '61101-7654321-3' },
 ];
 
@@ -226,6 +231,15 @@ for (const tool of TOOLS) {
         sameOrigin &&
         req.method() === 'GET' &&
         url.pathname === '/favicon.svg' &&
+        !url.search
+      )
+        continue;
+      // A font the page loads the first time it shows Urdu text: a static,
+      // hashed file from this site, with nothing typed in its URL.
+      if (
+        sameOrigin &&
+        req.method() === 'GET' &&
+        /^\/_astro\/[\w.-]+\.woff2$/.test(url.pathname) &&
         !url.search
       )
         continue;

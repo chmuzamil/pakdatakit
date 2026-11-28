@@ -1,0 +1,19 @@
+---
+/** /holidays/: links to each year's page. */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import { HOLIDAY_YEARS } from '../../lib/holiday-pages';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Pakistan public holidays',
+    description: 'Federal public holidays in Pakistan by year, with Eid, Ashura and national days, and which dates are still estimates.',
+  }}
+>
+  {
+    HOLIDAY_YEARS.map((y) => (
+      <LinkCard title={`Pakistan public holidays ${y}`} href={`/holidays/${y}/`} />
+    ))
+  }
+</StarlightPage>

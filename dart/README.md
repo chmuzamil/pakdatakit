@@ -26,6 +26,21 @@ dart pub add pakdatakit
 flutter pub add pakdatakit
 ```
 
+## Documentation
+
+Full documentation is at **[pakdatakit.dev](https://pakdatakit.dev/)**, with Dart on every code tab:
+
+- [Install PakDataKit for Dart](https://pakdatakit.dev/install/dart/) and [for Flutter](https://pakdatakit.dev/install/flutter/)
+- [Dart API reference](https://pakdatakit.dev/api/dart/): every function, with types
+- [Module guides](https://pakdatakit.dev/docs/?lang=dart): a live example and Dart code for each module, e.g.
+  [validate a CNIC](https://pakdatakit.dev/docs/cnic/?lang=dart),
+  [validate an IBAN and find the bank](https://pakdatakit.dev/docs/iban/?lang=dart),
+  [make and read Raast QR codes](https://pakdatakit.dev/docs/raast/?lang=dart),
+  [income tax on salary](https://pakdatakit.dev/docs/incometax/?lang=dart) and
+  [parse Pakistani addresses](https://pakdatakit.dev/docs/address/?lang=dart)
+- [Free browser tools](https://pakdatakit.dev/tools/): try a CNIC, IBAN, phone or tax check without code
+- [Data sources](https://pakdatakit.dev/data/): where each dataset comes from and when it was last checked
+
 ## Examples
 
 ```dart
@@ -109,7 +124,7 @@ Available: `address`, `bills`, `cnic`, `format`, `geo`, `hijri`, `holidays`, `ib
 
 Every function of the npm package is available under the same name
 (`validateCNIC`, `createRaastP2PQr`, …). See the
-[API reference](https://pakdatakit.dev/api/typescript/) for what each one does.
+[Dart API reference](https://pakdatakit.dev/api/dart/) for what each one does.
 In Dart:
 
 - **Options objects are named parameters**: `{ expiresIn: '1d' }` →

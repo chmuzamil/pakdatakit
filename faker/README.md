@@ -12,6 +12,11 @@ Seeded mock data for Pakistan: **CNICs**, **mobile numbers**, **landlines and UA
 > [!WARNING]
 > **Read the [Safety](#safety) section before you use this anywhere near real systems.** Generated CNICs, mobile numbers and IBANs are structurally valid and may belong to real people.
 
+## Documentation
+
+The data behind the fakes, and the library that validates them, are documented at
+[pakdatakit.dev](https://pakdatakit.dev/): [module guides](https://pakdatakit.dev/docs/) and [data sources](https://pakdatakit.dev/data/).
+
 ## Install
 
 ```bash

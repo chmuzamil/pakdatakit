@@ -23,6 +23,21 @@ and .NET ports), so all of them give identical results.
 composer require chmuzamil/pakdatakit
 ```
 
+## Documentation
+
+Full documentation is at **[pakdatakit.dev](https://pakdatakit.dev/)**, with PHP on every code tab:
+
+- [Install PakDataKit for PHP and Laravel](https://pakdatakit.dev/install/php/)
+- [PHP API reference](https://pakdatakit.dev/api/php/): every class and method, with types, and the [Laravel rules and casts](https://pakdatakit.dev/api/php/laravel/)
+- [Module guides](https://pakdatakit.dev/docs/?lang=php): a live example and PHP code for each module, e.g.
+  [validate a CNIC](https://pakdatakit.dev/docs/cnic/?lang=php),
+  [validate an IBAN and find the bank](https://pakdatakit.dev/docs/iban/?lang=php),
+  [make and read Raast QR codes](https://pakdatakit.dev/docs/raast/?lang=php),
+  [income tax on salary](https://pakdatakit.dev/docs/incometax/?lang=php) and
+  [parse Pakistani addresses](https://pakdatakit.dev/docs/address/?lang=php)
+- [Free browser tools](https://pakdatakit.dev/tools/): try a CNIC, IBAN, phone or tax check without code
+- [Data sources](https://pakdatakit.dev/data/): where each dataset comes from and when it was last checked
+
 ## Examples
 
 ```php

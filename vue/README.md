@@ -10,6 +10,13 @@ Vue 3 composables and a directive for Pakistani **CNIC**, **mobile numbers** and
 - Unstyled and accessible: `aria-invalid` when the value cannot become valid, sensible `inputmode` and `autocomplete`
 - ESM and CommonJS, TypeScript types, tree-shakeable
 
+## Documentation
+
+- [Set up pakdatakit-vue in a Vue app](https://pakdatakit.dev/install/vue/)
+- [Form kits and inputs](https://pakdatakit.dev/docs/forms/): ready-made CNIC, mobile and IBAN fields and checkout and KYC forms
+- [Format as you type](https://pakdatakit.dev/docs/input/): what the inputs do while the user types
+- Everything else at [pakdatakit.dev](https://pakdatakit.dev/)
+
 ## Install
 
 ```bash

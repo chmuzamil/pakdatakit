@@ -11,6 +11,13 @@ React inputs and hooks for Pakistani **CNIC**, **mobile numbers** and **IBANs** 
 - `<RaastQR>` renders a scannable SVG with no `dangerouslySetInnerHTML`
 - ESM and CommonJS, TypeScript types, tree-shakeable, about 3 KB gzipped (plus `pakdatakit` and `qrcode`)
 
+## Documentation
+
+- [Set up pakdatakit-react in a React app](https://pakdatakit.dev/install/react/)
+- [Form kits and inputs](https://pakdatakit.dev/docs/forms/): ready-made CNIC, mobile and IBAN fields and checkout and KYC forms
+- [Format as you type](https://pakdatakit.dev/docs/input/): what the inputs do while the user types
+- Everything else at [pakdatakit.dev](https://pakdatakit.dev/)
+
 ## Install
 
 ```bash

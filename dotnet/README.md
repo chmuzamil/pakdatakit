@@ -30,6 +30,21 @@ dotnet add package PakDataKit.DataAnnotations   # optional
 dotnet add package PakDataKit.FluentValidation  # optional
 ```
 
+## Documentation
+
+Full documentation is at **[pakdatakit.dev](https://pakdatakit.dev/)**, with C# on every code tab:
+
+- [Install PakDataKit for .NET](https://pakdatakit.dev/install/dotnet/)
+- [C# API reference](https://pakdatakit.dev/api/dotnet/): every class and method, with types
+- [Module guides](https://pakdatakit.dev/docs/?lang=csharp): a live example and C# code for each module, e.g.
+  [validate a CNIC](https://pakdatakit.dev/docs/cnic/?lang=csharp),
+  [validate an IBAN and find the bank](https://pakdatakit.dev/docs/iban/?lang=csharp),
+  [make and read Raast QR codes](https://pakdatakit.dev/docs/raast/?lang=csharp),
+  [income tax on salary](https://pakdatakit.dev/docs/incometax/?lang=csharp) and
+  [parse Pakistani addresses](https://pakdatakit.dev/docs/address/?lang=csharp)
+- [Free browser tools](https://pakdatakit.dev/tools/): try a CNIC, IBAN, phone or tax check without code
+- [Data sources](https://pakdatakit.dev/data/): where each dataset comes from and when it was last checked
+
 ## Examples
 
 ```csharp

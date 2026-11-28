@@ -10,6 +10,13 @@ Angular directives, pipes and form validators for Pakistani **CNIC**, **mobile n
 - Ready-made, unstyled **checkout and KYC forms** in English or Urdu, with the province → district → city cascade
 - Accessible: `aria-invalid` when the value cannot become valid, sensible `inputmode` and `autocomplete`
 
+## Documentation
+
+- [Set up pakdatakit-angular in a Angular app](https://pakdatakit.dev/install/angular/)
+- [Form kits and inputs](https://pakdatakit.dev/docs/forms/): ready-made CNIC, mobile and IBAN fields and checkout and KYC forms
+- [Format as you type](https://pakdatakit.dev/docs/input/): what the inputs do while the user types
+- Everything else at [pakdatakit.dev](https://pakdatakit.dev/)
+
 ## Install
 
 ```bash

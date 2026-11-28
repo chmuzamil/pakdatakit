@@ -33,7 +33,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://pakdatakit.dev/install/python/"
-Documentation = "https://github.com/chmuzamil/pakdatakit/tree/main/python#readme"
+Documentation = "https://pakdatakit.dev/docs/"
 Repository = "https://github.com/chmuzamil/pakdatakit"
 Issues = "https://github.com/chmuzamil/pakdatakit/issues"
 Changelog = "https://github.com/chmuzamil/pakdatakit/blob/main/python/CHANGELOG.md"

@@ -299,7 +299,7 @@ ${
 ## Optional
 
 - [Full text for LLMs](${site}/llms-full.txt): README, data sources and every type signature in one file
-- [Playground](${sitePages ? `${site}/playground/` : 'https://pakdatakit-playground.vercel.app/'}): try the functions in a browser
+- [Playground](${site}/playground/): try the functions in a browser
 - [Source code](https://github.com/chmuzamil/pakdatakit)
 `;
 

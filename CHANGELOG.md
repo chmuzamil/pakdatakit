@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (2.9.0)
+## 2.9.0
+
+Feature release: account number to IBAN, bank by bank, with the evidence
+for each rule. Data version 2026-12-08. Every port gives the same results on
+the shared test vectors.
 
 ### Added
 

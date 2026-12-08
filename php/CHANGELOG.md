@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (2.9.0)
+## 2.9.0
+
+Minor release: account number to IBAN. The new dataset loads on first use.
+Data version 2026-12-08.
 
 ### Added
 

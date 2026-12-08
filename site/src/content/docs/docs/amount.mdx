@@ -1,6 +1,6 @@
 ---
 title: Reading amounts
-description: Read rupee amounts as people type them in Pakistan, like 1,50,000, Rs. 5,000/-, 1.5 lakh, 2.25 crore or Urdu digits, exactly to the paisa.
+description: Read rupee amounts as people type them in Pakistan, like 1,50,000, Rs. 5,000/-, 1.5 lakh, 2.25 crore, Rs1.2bn, 5 arab or Urdu digits, exactly to the paisa.
 head:
   - tag: title
     content: 'Parse rupee amounts (lakh, crore) in JavaScript and Python'
@@ -11,12 +11,12 @@ import AmountWidget from '../../../components/widgets/AmountWidget.tsx';
 
 `import { parseAmount, formatAmountInput } from 'pakdatakit/format'`
 
-Reads one rupee amount from what someone typed: international or Pakistani digit grouping, a currency mark, the trailing `/-`, shorthand such as `1.5 lakh` or `2.25cr`, and Urdu or Arabic-Indic digits. It returns the amount in rupees, rounded half-up to the paisa, or `null` when the text is not exactly one non-negative amount. It never throws.
+Reads one rupee amount from what someone typed: international or Pakistani digit grouping, a currency mark, the trailing `/-`, shorthand such as `1.5 lakh`, `2.25cr`, `Rs5m` or `3 arab`, and Urdu or Arabic-Indic digits. It returns the amount in rupees, rounded half-up to the paisa, or `null` when the text is not exactly one non-negative amount. It never throws.
 
 <AmountWidget client:visible />
 
 :::note[Exact, in every language]
-The arithmetic is done on the digits, not on floating-point numbers, so `1.005` is 1.01 and `1.5 lakh` is exactly 150000. The same 406 test cases pass in TypeScript, Python, Dart, .NET and PHP.
+The arithmetic is done on the digits, not on floating-point numbers, so `1.005` is 1.01 and `1.5 lakh` is exactly 150000. The same 530 test cases pass in TypeScript, Python, Dart, .NET and PHP.
 :::
 
 ## What it accepts
@@ -29,7 +29,10 @@ The arithmetic is done on the digits, not on floating-point numbers, so `1.005` 
 | A trailing `/-`                         | `Rs. 5,000/-`, `1,50,000/-`                                   |
 | Thousand (× 1,000)                      | `10k`, `5K`, `3 thousand`, `3 thousands`, `3 hazar`, `۵ ہزار` |
 | Lakh (× 100,000)                        | `1.5 lakh`, `2 lakhs`, `2 lac`, `2 lacs`, `1.5 لاکھ`          |
+| Million (× 1,000,000)                   | `Rs5m`, `3.5 million`, `2 millions`, `2.5mn`, `۲ ملین`        |
 | Crore (× 10,000,000)                    | `2.25 crore`, `3 crores`, `2.25cr`, `۲ کروڑ`                  |
+| Billion or arab (× 1,000,000,000)       | `Rs1.2bn`, `2 billion`, `5 arab`, `۵ ارب`, `۳ بلین`           |
+| Kharab (× 100,000,000,000)              | `1.25 kharab`, `۳ کھرب`                                       |
 | Whitespace around and between the parts | spaces, tabs, line breaks and no-break spaces                 |
 
 A grouping must be complete and consistent: either groups of three (`1,234,567`) or the Pakistani form, groups of two then three (`12,34,567`). The Arabic decimal and thousands separators (`٫`, `٬`) are read as `.` and `,`.
@@ -41,8 +44,8 @@ A grouping must be complete and consistent: either groups of three (`1,234,567`)
 - empty input, or a currency mark or unit on its own;
 - negative or signed amounts: `-500`, `+500`;
 - ranges and more than one number: `5-10k`, `500 600`;
-- two currency marks or two units: `Rs 500 PKR`, `5 lakh crore`;
-- leftover letters: `500 rupees`, `5kk`, `5 million`;
+- two currency marks or two units: `Rs 500 PKR`, `5 lakh crore`, `5 million crore`;
+- leftover letters and units it does not know: `500 rupees`, `5kk`, `5b`, `5 trillion`;
 - grouping that is broken or could be read two ways: `1,50`, `1,5000`, `1.500,00`, `1 000`;
 - amounts over Rs. 50 trillion (50 lakh crore). Beyond that a JavaScript number can no longer hold every paisa exactly.
 

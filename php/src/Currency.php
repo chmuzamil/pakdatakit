@@ -31,8 +31,25 @@ final class Currency
     private const LAKH_UNIT = 'lakhs?|lacs?|\x{0644}\x{0627}\x{06A9}\x{06BE}';
     /** × 10,000,000: crore(s), cr, کروڑ. */
     private const CRORE_UNIT = 'crores?|cr|\x{06A9}\x{0631}\x{0648}\x{0691}';
+    /** × 1,000,000: m, mn, million(s), ملین. */
+    private const MILLION_UNIT = 'm|mn|millions?|\x{0645}\x{0644}\x{06CC}\x{0646}';
+    /** × 1,000,000,000: bn, billion(s), بلین, arab(s), ارب. */
+    private const BILLION_UNIT = 'bn|billions?|\x{0628}\x{0644}\x{06CC}\x{0646}|arabs?|\x{0627}\x{0631}\x{0628}';
+    /** × 100,000,000,000: kharab(s), کھرب. */
+    private const KHARAB_UNIT = 'kharabs?|\x{06A9}\x{06BE}\x{0631}\x{0628}';
+    /** Each shorthand unit and the power of ten it multiplies by. */
+    private const UNITS = [
+        [self::THOUSAND, 3],
+        [self::LAKH_UNIT, 5],
+        [self::MILLION_UNIT, 6],
+        [self::CRORE_UNIT, 7],
+        [self::BILLION_UNIT, 9],
+        [self::KHARAB_UNIT, 11],
+    ];
+    private const ANY_UNIT = self::THOUSAND . '|' . self::LAKH_UNIT . '|' . self::MILLION_UNIT
+        . '|' . self::CRORE_UNIT . '|' . self::BILLION_UNIT . '|' . self::KHARAB_UNIT;
     private const AMOUNT = '/^(?:' . self::CURRENCY . self::SPACE . '*)?' . self::NUMBER
-        . '(?:' . self::SPACE . '*(' . self::THOUSAND . '|' . self::LAKH_UNIT . '|' . self::CRORE_UNIT . '))?'
+        . '(?:' . self::SPACE . '*(' . self::ANY_UNIT . '))?'
         . '(?:' . self::SPACE . '*' . self::CURRENCY . ')?(?:' . self::SPACE . '*(\/-))?\z/u';
 
     /**
@@ -101,14 +118,17 @@ final class Currency
      *   (any case), and a trailing `/-` (`Rs. 5,000/-`);
      * - one shorthand unit after the number, with or without a space, in any
      *   case: `k`, `thousand(s)`, `hazar`, `ہزار` (× 1,000); `lakh(s)`, `lac(s)`,
-     *   `لاکھ` (× 100,000); `crore(s)`, `cr`, `کروڑ` (× 10,000,000). Decimals
-     *   work with units: `1.5 lakh` is 150,000 and `2.25cr` is 22,500,000;
+     *   `لاکھ` (× 100,000); `m`, `mn`, `million(s)`, `ملین` (× 1,000,000);
+     *   `crore(s)`, `cr`, `کروڑ` (× 10,000,000); `bn`, `billion(s)`, `بلین`,
+     *   `arab(s)`, `ارب` (× 1,000,000,000); `kharab(s)`, `کھرب`
+     *   (× 100,000,000,000). Decimals work with units: `1.5 lakh` is 150,000,
+     *   `2.25cr` is 22,500,000 and `Rs1.2bn` is 1,200,000,000;
      * - whitespace around and between the parts (spaces, tabs, line breaks and
      *   no-break spaces).
      *
      * Rejected (`null`): empty input, negative or signed amounts (`-500`,
      * `+500`), ranges (`5-10k`), more than one number (`500 600`), two currency
-     * marks or two units, leftover letters (`500 rupees`, `5kk`), grouping that
+     * marks or two units, leftover letters (`500 rupees`, `5kk`, `5b`), grouping that
      * could be read two ways or is broken (`1,50`, `1.500,00`, `1,5000`),
      * amounts over Rs. 50 trillion (50 lakh crore), beyond which a number can no
      * longer hold every paisa exactly, and values that are not strings.
@@ -199,13 +219,12 @@ final class Currency
         if ($unit === null) {
             return 0;
         }
-        if (Js::test('/^(?:' . self::THOUSAND . ')\z/u', $unit)) {
-            return 3;
+        foreach (self::UNITS as [$pattern, $exponent]) {
+            if (Js::test('/^(?:' . $pattern . ')\z/u', $unit)) {
+                return $exponent;
+            }
         }
-        if (Js::test('/^(?:' . self::LAKH_UNIT . ')\z/u', $unit)) {
-            return 5;
-        }
-        return 7;
+        return 0;
     }
 
     private static function roundTo2(float $value): float

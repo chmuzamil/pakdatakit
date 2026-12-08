@@ -896,7 +896,9 @@ formatAmountInput('1.5 lakh'); // "Rs. 150,000"
 Accepted: `150,000` and `1,50,000` grouping with decimals; Urdu and
 Arabic-Indic digits; `Rs`, `Rs.`, `PKR` or `₨` before or after the number and
 a trailing `/-`; `k`, `thousand(s)`, `hazar`, `ہزار`, `lakh(s)`, `lac(s)`,
-`لاکھ`, `crore(s)`, `cr` and `کروڑ`, also with decimals (`1.5 lakh`);
+`لاکھ`, `crore(s)`, `cr`, `کروڑ`, `m`, `mn`, `million(s)`, `ملین`, `bn`,
+`billion(s)`, `بلین`, `arab(s)`, `ارب`, `kharab(s)` and `کھرب`, also with
+decimals (`1.5 lakh`, `Rs1.2bn`);
 whitespace around and between the parts. Rejected: negatives, ranges, more
 than one number, leftover letters, broken or ambiguous grouping (`1,50`,
 `1.500,00`) and amounts over Rs. 50 trillion. Every form is listed on

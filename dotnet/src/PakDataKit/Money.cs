@@ -73,13 +73,34 @@ public static class Currency
     // × 10,000,000: crore(s), cr, کروڑ.
     private const string CroreUnit = @"crores?|cr|کروڑ";
 
+    // × 1,000,000: m, mn, million(s), ملین.
+    private const string MillionUnit = @"m|mn|millions?|ملین";
+
+    // × 1,000,000,000: bn, billion(s), بلین, arab(s), ارب.
+    private const string BillionUnit = @"bn|billions?|بلین|arabs?|ارب";
+
+    // × 100,000,000,000: kharab(s), کھرب.
+    private const string KharabUnit = @"kharabs?|کھرب";
+
+    private const string AnyUnit =
+        ThousandUnit + "|" + LakhUnit + "|" + MillionUnit + "|" + CroreUnit + "|" +
+        BillionUnit + "|" + KharabUnit;
+
     private static readonly SafeRegex AmountPattern = Js.Rx(
         $"^(?:{CurrencyMark}{Space}*)?{NumberPart}" +
-        $"(?:{Space}*({ThousandUnit}|{LakhUnit}|{CroreUnit}))?" +
+        $"(?:{Space}*({AnyUnit}))?" +
         $@"(?:{Space}*{CurrencyMark})?(?:{Space}*(/-))?\z");
 
-    private static readonly SafeRegex ThousandOnly = Js.Rx($@"^(?:{ThousandUnit})\z");
-    private static readonly SafeRegex LakhOnly = Js.Rx($@"^(?:{LakhUnit})\z");
+    // Each shorthand unit and the power of ten it multiplies by.
+    private static readonly (SafeRegex Pattern, int Exponent)[] UnitPatterns =
+    [
+        (Js.Rx($@"^(?:{ThousandUnit})\z"), 3),
+        (Js.Rx($@"^(?:{LakhUnit})\z"), 5),
+        (Js.Rx($@"^(?:{MillionUnit})\z"), 6),
+        (Js.Rx($@"^(?:{CroreUnit})\z"), 7),
+        (Js.Rx($@"^(?:{BillionUnit})\z"), 9),
+        (Js.Rx($@"^(?:{KharabUnit})\z"), 11),
+    ];
 
     // The largest amount, in paisa: Rs. 50 trillion (50 lakh crore). Below 2^46
     // rupees (about 70 trillion) a double holds every paisa exactly.
@@ -102,15 +123,18 @@ public static class Currency
     /// (any case), and a trailing <c>/-</c> (<c>Rs. 5,000/-</c>);</item>
     /// <item>one shorthand unit after the number, with or without a space, in any
     /// case: <c>k</c>, <c>thousand(s)</c>, <c>hazar</c>, <c>ہزار</c> (× 1,000); <c>lakh(s)</c>, <c>lac(s)</c>,
-    /// <c>لاکھ</c> (× 100,000); <c>crore(s)</c>, <c>cr</c>, <c>کروڑ</c> (× 10,000,000). Decimals
-    /// work with units: <c>1.5 lakh</c> is 150,000 and <c>2.25cr</c> is 22,500,000;</item>
+    /// <c>لاکھ</c> (× 100,000); <c>m</c>, <c>mn</c>, <c>million(s)</c>, <c>ملین</c> (× 1,000,000);
+    /// <c>crore(s)</c>, <c>cr</c>, <c>کروڑ</c> (× 10,000,000); <c>bn</c>, <c>billion(s)</c>, <c>بلین</c>,
+    /// <c>arab(s)</c>, <c>ارب</c> (× 1,000,000,000); <c>kharab(s)</c>, <c>کھرب</c>
+    /// (× 100,000,000,000). Decimals work with units: <c>1.5 lakh</c> is 150,000,
+    /// <c>2.25cr</c> is 22,500,000 and <c>Rs1.2bn</c> is 1,200,000,000;</item>
     /// <item>whitespace around and between the parts (spaces, tabs, line breaks and
     /// no-break spaces).</item>
     /// </list>
     /// <para>
     /// Rejected (<c>null</c>): empty input, negative or signed amounts (<c>-500</c>,
     /// <c>+500</c>), ranges (<c>5-10k</c>), more than one number (<c>500 600</c>), two currency
-    /// marks or two units, leftover letters (<c>500 rupees</c>, <c>5kk</c>), grouping that
+    /// marks or two units, leftover letters (<c>500 rupees</c>, <c>5kk</c>, <c>5b</c>), grouping that
     /// could be read two ways or is broken (<c>1,50</c>, <c>1.500,00</c>, <c>1,5000</c>), and
     /// amounts over Rs. 50 trillion (50 lakh crore), beyond which a number can no
     /// longer hold every paisa exactly.
@@ -202,9 +226,11 @@ public static class Currency
     private static int UnitExponent(string? unit)
     {
         if (unit is null) return 0;
-        if (ThousandOnly.IsMatch(unit)) return 3;
-        if (LakhOnly.IsMatch(unit)) return 5;
-        return 7;
+        foreach (var (pattern, exponent) in UnitPatterns)
+        {
+            if (pattern.IsMatch(unit)) return exponent;
+        }
+        return 0;
     }
 }
 

@@ -779,222 +779,6 @@
       ]
     },
     {
-      "id": "data-annotations",
-      "name": "PakDataKit.DataAnnotations",
-      "import": "using PakDataKit.DataAnnotations;",
-      "source": "dotnet/src/PakDataKit.DataAnnotations",
-      "doc": "",
-      "entries": [
-        {
-          "kind": "class",
-          "name": "PakValidationAttribute",
-          "signature": "public abstract class PakValidationAttribute : ValidationAttribute",
-          "doc": "Base class for the PakDataKit validation attributes. As with the built-in\nattributes, `null` and empty strings are valid: add\n{@link RequiredAttribute} to make a value mandatory. Values that are\nnot strings are invalid.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "IsValid",
-              "signature": "public override bool IsValid(object? value)",
-              "doc": "Checks a value: `null` and empty strings are valid, other strings\nmust pass this attribute's check, and values that are not strings are\ninvalid.",
-              "params": [
-                {
-                  "name": "value",
-                  "type": "object?",
-                  "default": null,
-                  "doc": "The value to validate."
-                }
-              ],
-              "returns": {
-                "type": "bool",
-                "doc": "`true` if the value is valid."
-              }
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "CnicAttribute",
-          "signature": "public sealed class CnicAttribute : PakValidationAttribute",
-          "doc": "Validates a CNIC, using {@link Cnic.Validate}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "CnicAttribute",
-              "signature": "public CnicAttribute()",
-              "doc": "Validates a CNIC, using {@link Cnic.Validate}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "PakPhoneAttribute",
-          "signature": "public sealed class PakPhoneAttribute : PakValidationAttribute",
-          "doc": "Validates a Pakistani mobile number, using {@link Phone.Validate}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "PakPhoneAttribute",
-              "signature": "public PakPhoneAttribute()",
-              "doc": "Validates a Pakistani mobile number, using {@link Phone.Validate}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "PakIbanAttribute",
-          "signature": "public sealed class PakIbanAttribute : PakValidationAttribute",
-          "doc": "Validates a Pakistani IBAN, using {@link Iban.Validate}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "PakIbanAttribute",
-              "signature": "public PakIbanAttribute()",
-              "doc": "Validates a Pakistani IBAN, using {@link Iban.Validate}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "NtnAttribute",
-          "signature": "public sealed class NtnAttribute : PakValidationAttribute",
-          "doc": "Validates the format of a National Tax Number, using {@link Tax.ValidateNtn}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "NtnAttribute",
-              "signature": "public NtnAttribute()",
-              "doc": "Validates the format of a National Tax Number, using {@link Tax.ValidateNtn}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "StrnAttribute",
-          "signature": "public sealed class StrnAttribute : PakValidationAttribute",
-          "doc": "Validates the format of a Sales Tax Registration Number, using {@link Tax.ValidateStrn}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "StrnAttribute",
-              "signature": "public StrnAttribute()",
-              "doc": "Validates the format of a Sales Tax Registration Number, using {@link Tax.ValidateStrn}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "PakLandlineAttribute",
-          "signature": "public sealed class PakLandlineAttribute : PakValidationAttribute",
-          "doc": "Validates a Pakistani landline number, using\n{@link Numbers.ValidateLandline}. Set\n{@link PakLandlineAttribute.Services} to also accept UAN, toll-free and premium-rate\nnumbers: `[PakLandline(Services = true)]`.",
-          "fields": [
-            {
-              "name": "Services",
-              "type": "bool",
-              "default": null,
-              "doc": "Also accept the non-geographic service numbers a business may give as\nits landline: UAN, toll-free and premium rate. Default `false`.",
-              "static": false,
-              "readonly": false,
-              "accessors": "get; set"
-            }
-          ],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "PakLandlineAttribute",
-              "signature": "public PakLandlineAttribute()",
-              "doc": "Creates the attribute.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "PakPassportAttribute",
-          "signature": "public sealed class PakPassportAttribute : PakValidationAttribute",
-          "doc": "Validates the format of a Pakistani passport number, using\n{@link Passport.Validate}. Checks the common shape only.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "PakPassportAttribute",
-              "signature": "public PakPassportAttribute()",
-              "doc": "Validates the format of a Pakistani passport number, using\n{@link Passport.Validate}. Checks the common shape only.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "VehiclePlateAttribute",
-          "signature": "public sealed class VehiclePlateAttribute : PakValidationAttribute",
-          "doc": "Validates the format of a vehicle registration number, using\n{@link VehiclePlate.Validate}. Checks the common shape only.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "VehiclePlateAttribute",
-              "signature": "public VehiclePlateAttribute()",
-              "doc": "Validates the format of a vehicle registration number, using\n{@link VehiclePlate.Validate}. Checks the common shape only.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "CodPhoneAttribute",
-          "signature": "public sealed class CodPhoneAttribute : PakValidationAttribute",
-          "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "CodPhoneAttribute",
-              "signature": "public CodPhoneAttribute()",
-              "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
-              "params": [],
-              "returns": null
-            }
-          ]
-        },
-        {
-          "kind": "class",
-          "name": "PakAmountAttribute",
-          "signature": "public sealed class PakAmountAttribute : PakValidationAttribute",
-          "doc": "Validates a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "constructor",
-              "name": "PakAmountAttribute",
-              "signature": "public PakAmountAttribute()",
-              "doc": "Validates a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
-              "params": [],
-              "returns": null
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "data-info",
       "name": "PakDataKit",
       "import": "using PakDataKit;",
@@ -1737,270 +1521,6 @@
                 "type": "FbrInvoiceValidation",
                 "doc": "`Valid` and the errors. Never throws."
               }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "fluent-validation",
-      "name": "PakDataKit.FluentValidation",
-      "import": "using PakDataKit.FluentValidation;",
-      "source": "dotnet/src/PakDataKit.FluentValidation",
-      "doc": "",
-      "entries": [
-        {
-          "kind": "class",
-          "name": "PakRuleBuilderExtensions",
-          "signature": "public static class PakRuleBuilderExtensions",
-          "doc": "FluentValidation rules for Pakistani identifiers. As with FluentValidation's\nown format rules, `null` and empty strings pass: add `NotEmpty()`\nto make a value mandatory. Replace a message with `WithMessage()`.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "IsCnic",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsCnic<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a valid CNIC, using {@link Cnic.Validate}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsPakPhone",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsPakPhone<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a valid Pakistani mobile number, using {@link Phone.Validate}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsPakIban",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsPakIban<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a valid Pakistani IBAN, using {@link Iban.Validate}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsNtn",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsNtn<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a National Tax Number in a valid format, using {@link Tax.ValidateNtn}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsStrn",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsStrn<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a Sales Tax Registration Number in a valid format, using {@link Tax.ValidateStrn}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsPakLandline",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsPakLandline<T>(\n    this IRuleBuilder<T, string?> rule,\n    bool services = false)",
-              "doc": "Requires a valid Pakistani landline number, using\n{@link Numbers.ValidateLandline}. With\n`services: true` it also accepts UAN, toll-free and premium-rate\nnumbers.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                },
-                {
-                  "name": "services",
-                  "type": "bool",
-                  "default": "false",
-                  "doc": "`true` to also accept UAN, toll-free and premium-rate numbers."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsPakPassport",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsPakPassport<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a Pakistani passport number in the common format, using\n{@link Passport.Validate}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsVehiclePlate",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsVehiclePlate<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a vehicle registration number in the common format, using\n{@link VehiclePlate.Validate}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsCodPhone",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsCodPhone<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "IsPakAmount",
-              "signature": "public static IRuleBuilderOptions<T, string?> IsPakAmount<T>(this IRuleBuilder<T, string?> rule)",
-              "doc": "Requires a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
-              "params": [
-                {
-                  "name": "rule",
-                  "type": "IRuleBuilder<T, string?>",
-                  "default": null,
-                  "doc": "The rule builder."
-                }
-              ],
-              "returns": {
-                "type": "IRuleBuilderOptions<T, string?>",
-                "doc": "The rule builder, for chaining."
-              },
-              "typeParams": [
-                {
-                  "name": "T",
-                  "doc": "Type being validated."
-                }
-              ]
             }
           ]
         }
@@ -8379,6 +7899,486 @@
                 "type": "ZakatDeduction?",
                 "doc": "The deduction and its source, or `null` for an invalid balance or a year that is not covered. Never throws."
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data-annotations",
+      "name": "PakDataKit.DataAnnotations",
+      "import": "using PakDataKit.DataAnnotations;",
+      "source": "dotnet/src/PakDataKit.DataAnnotations",
+      "doc": "",
+      "entries": [
+        {
+          "kind": "class",
+          "name": "PakValidationAttribute",
+          "signature": "public abstract class PakValidationAttribute : ValidationAttribute",
+          "doc": "Base class for the PakDataKit validation attributes. As with the built-in\nattributes, `null` and empty strings are valid: add\n{@link RequiredAttribute} to make a value mandatory. Values that are\nnot strings are invalid.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "IsValid",
+              "signature": "public override bool IsValid(object? value)",
+              "doc": "Checks a value: `null` and empty strings are valid, other strings\nmust pass this attribute's check, and values that are not strings are\ninvalid.",
+              "params": [
+                {
+                  "name": "value",
+                  "type": "object?",
+                  "default": null,
+                  "doc": "The value to validate."
+                }
+              ],
+              "returns": {
+                "type": "bool",
+                "doc": "`true` if the value is valid."
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "CnicAttribute",
+          "signature": "public sealed class CnicAttribute : PakValidationAttribute",
+          "doc": "Validates a CNIC, using {@link Cnic.Validate}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "CnicAttribute",
+              "signature": "public CnicAttribute()",
+              "doc": "Validates a CNIC, using {@link Cnic.Validate}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PakPhoneAttribute",
+          "signature": "public sealed class PakPhoneAttribute : PakValidationAttribute",
+          "doc": "Validates a Pakistani mobile number, using {@link Phone.Validate}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PakPhoneAttribute",
+              "signature": "public PakPhoneAttribute()",
+              "doc": "Validates a Pakistani mobile number, using {@link Phone.Validate}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PakIbanAttribute",
+          "signature": "public sealed class PakIbanAttribute : PakValidationAttribute",
+          "doc": "Validates a Pakistani IBAN, using {@link Iban.Validate}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PakIbanAttribute",
+              "signature": "public PakIbanAttribute()",
+              "doc": "Validates a Pakistani IBAN, using {@link Iban.Validate}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "NtnAttribute",
+          "signature": "public sealed class NtnAttribute : PakValidationAttribute",
+          "doc": "Validates the format of a National Tax Number, using {@link Tax.ValidateNtn}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "NtnAttribute",
+              "signature": "public NtnAttribute()",
+              "doc": "Validates the format of a National Tax Number, using {@link Tax.ValidateNtn}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "StrnAttribute",
+          "signature": "public sealed class StrnAttribute : PakValidationAttribute",
+          "doc": "Validates the format of a Sales Tax Registration Number, using {@link Tax.ValidateStrn}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "StrnAttribute",
+              "signature": "public StrnAttribute()",
+              "doc": "Validates the format of a Sales Tax Registration Number, using {@link Tax.ValidateStrn}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PakLandlineAttribute",
+          "signature": "public sealed class PakLandlineAttribute : PakValidationAttribute",
+          "doc": "Validates a Pakistani landline number, using\n{@link Numbers.ValidateLandline}. Set\n{@link PakLandlineAttribute.Services} to also accept UAN, toll-free and premium-rate\nnumbers: `[PakLandline(Services = true)]`.",
+          "fields": [
+            {
+              "name": "Services",
+              "type": "bool",
+              "default": null,
+              "doc": "Also accept the non-geographic service numbers a business may give as\nits landline: UAN, toll-free and premium rate. Default `false`.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; set"
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PakLandlineAttribute",
+              "signature": "public PakLandlineAttribute()",
+              "doc": "Creates the attribute.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PakPassportAttribute",
+          "signature": "public sealed class PakPassportAttribute : PakValidationAttribute",
+          "doc": "Validates the format of a Pakistani passport number, using\n{@link Passport.Validate}. Checks the common shape only.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PakPassportAttribute",
+              "signature": "public PakPassportAttribute()",
+              "doc": "Validates the format of a Pakistani passport number, using\n{@link Passport.Validate}. Checks the common shape only.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "VehiclePlateAttribute",
+          "signature": "public sealed class VehiclePlateAttribute : PakValidationAttribute",
+          "doc": "Validates the format of a vehicle registration number, using\n{@link VehiclePlate.Validate}. Checks the common shape only.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "VehiclePlateAttribute",
+              "signature": "public VehiclePlateAttribute()",
+              "doc": "Validates the format of a vehicle registration number, using\n{@link VehiclePlate.Validate}. Checks the common shape only.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "CodPhoneAttribute",
+          "signature": "public sealed class CodPhoneAttribute : PakValidationAttribute",
+          "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "CodPhoneAttribute",
+              "signature": "public CodPhoneAttribute()",
+              "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
+              "params": [],
+              "returns": null
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "PakAmountAttribute",
+          "signature": "public sealed class PakAmountAttribute : PakValidationAttribute",
+          "doc": "Validates a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PakAmountAttribute",
+              "signature": "public PakAmountAttribute()",
+              "doc": "Validates a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
+              "params": [],
+              "returns": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fluent-validation",
+      "name": "PakDataKit.FluentValidation",
+      "import": "using PakDataKit.FluentValidation;",
+      "source": "dotnet/src/PakDataKit.FluentValidation",
+      "doc": "",
+      "entries": [
+        {
+          "kind": "class",
+          "name": "PakRuleBuilderExtensions",
+          "signature": "public static class PakRuleBuilderExtensions",
+          "doc": "FluentValidation rules for Pakistani identifiers. As with FluentValidation's\nown format rules, `null` and empty strings pass: add `NotEmpty()`\nto make a value mandatory. Replace a message with `WithMessage()`.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "IsCnic",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsCnic<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a valid CNIC, using {@link Cnic.Validate}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsPakPhone",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsPakPhone<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a valid Pakistani mobile number, using {@link Phone.Validate}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsPakIban",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsPakIban<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a valid Pakistani IBAN, using {@link Iban.Validate}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsNtn",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsNtn<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a National Tax Number in a valid format, using {@link Tax.ValidateNtn}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsStrn",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsStrn<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a Sales Tax Registration Number in a valid format, using {@link Tax.ValidateStrn}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsPakLandline",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsPakLandline<T>(\n    this IRuleBuilder<T, string?> rule,\n    bool services = false)",
+              "doc": "Requires a valid Pakistani landline number, using\n{@link Numbers.ValidateLandline}. With\n`services: true` it also accepts UAN, toll-free and premium-rate\nnumbers.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                },
+                {
+                  "name": "services",
+                  "type": "bool",
+                  "default": "false",
+                  "doc": "`true` to also accept UAN, toll-free and premium-rate numbers."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsPakPassport",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsPakPassport<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a Pakistani passport number in the common format, using\n{@link Passport.Validate}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsVehiclePlate",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsVehiclePlate<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a vehicle registration number in the common format, using\n{@link VehiclePlate.Validate}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsCodPhone",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsCodPhone<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a mobile number a courier can call: a valid Pakistani mobile\nnumber for which {@link Quality.PhoneRiskSignals} returns no flags\n(not a landline, service, repeated-digit, sequential or placeholder number).",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "IsPakAmount",
+              "signature": "public static IRuleBuilderOptions<T, string?> IsPakAmount<T>(this IRuleBuilder<T, string?> rule)",
+              "doc": "Requires a rupee amount typed the way people type it in Pakistan\n(`150,000`, `1.5 lakh`, `Rs. 5,000/-`), using\n{@link Currency.ParseAmount}.",
+              "params": [
+                {
+                  "name": "rule",
+                  "type": "IRuleBuilder<T, string?>",
+                  "default": null,
+                  "doc": "The rule builder."
+                }
+              ],
+              "returns": {
+                "type": "IRuleBuilderOptions<T, string?>",
+                "doc": "The rule builder, for chaining."
+              },
+              "typeParams": [
+                {
+                  "name": "T",
+                  "doc": "Type being validated."
+                }
+              ]
             }
           ]
         }

@@ -5,7 +5,6 @@
     "bills": ["ElectricityRefType", "GasCompany", "ElectricityRef", "Bills"],
     "cnic": ["CnicGender", "CnicInfo", "CnicMatch", "MaskedText", "Cnic"],
     "courier": ["CourierStatus", "Courier"],
-    "data-annotations": ["PakDataKit.DataAnnotations.*"],
     "data-info": ["DataInfo", "DataSource"],
     "data-version": ["PakData"],
     "fbr-invoice": [
@@ -19,7 +18,6 @@
       "FbrInvoiceReference",
       "FbrSaleType"
     ],
-    "fluent-validation": ["PakDataKit.FluentValidation.*"],
     "format": ["Currency", "ParsedAmount"],
     "geo": ["Geo"],
     "hijri": ["HijriDate", "Hijri"],
@@ -112,7 +110,9 @@
       "ZakatYearQuery",
       "ZakatDeduction",
       "Zakat"
-    ]
+    ],
+    "data-annotations": ["PakDataKit.DataAnnotations.*"],
+    "fluent-validation": ["PakDataKit.FluentValidation.*"]
   },
   "php": {
     "address": ["ParsedAddress", "Address"],
@@ -147,7 +147,6 @@
       "IncomeTax"
     ],
     "input": ["Input"],
-    "laravel": ["PakDataKit\\Laravel\\*"],
     "networks": ["Networks"],
     "numbers": ["NumberInfo", "Numbers", "PhoneMatch"],
     "passport": ["Passport"],
@@ -178,6 +177,7 @@
       "ZakatNisab",
       "ZakatDeduction",
       "Zakat"
-    ]
+    ],
+    "laravel": ["PakDataKit\\Laravel\\*"]
   }
 }

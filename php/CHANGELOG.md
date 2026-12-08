@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Currency::parseAmount` and `Currency::formatAmountInput` read million
+  (`m`, `mn`, `million`, `ملین`), billion and arab (`bn`, `billion`,
+  `بلین`, `arab`, `ارب`) and kharab (`kharab`, `کھرب`), so `Rs1.2bn` is
+  1,200,000,000.
+
 ## 2.9.0
 
 Minor release: account number to IBAN. The new dataset loads on first use.

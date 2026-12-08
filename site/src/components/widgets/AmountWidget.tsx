@@ -3,7 +3,14 @@ import { formatAmountInput, parseAmount } from 'pakdatakit/format';
 import { Badge, Rows } from './common';
 
 /** Forms to try, one click each. */
-const SAMPLES = ['Rs. 1,50,000/-', '2.25 crore', '1.5 lakh', '15k', '5-10k'];
+const SAMPLES = [
+  'Rs. 1,50,000/-',
+  '2.25 crore',
+  '1.5 lakh',
+  'Rs1.2bn',
+  '15k',
+  '5-10k',
+];
 
 export default function AmountWidget() {
   const id = useId();

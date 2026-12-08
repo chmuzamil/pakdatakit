@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`parseAmount` reads million, billion, arab and kharab (#116).** `m`,
+  `mn`, `million(s)`, `ملین` (× 1,000,000); `bn`, `billion(s)`, `بلین`,
+  `arab(s)`, `ارب` (× 1,000,000,000); `kharab(s)`, `کھرب`
+  (× 100,000,000,000), so `Rs1.2bn` and `3 arab` now read as amounts.
+  `formatAmountInput` follows. `5b`, `5 trillion` and two units are still
+  rejected.
+
 ## 2.9.0
 
 Feature release: account number to IBAN, bank by bank, with the evidence

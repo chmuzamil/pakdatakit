@@ -23,6 +23,16 @@
       }
     },
     {
+      "id": "billion",
+      "title": "Million, billion and arab, as in the news",
+      "fn": "parseAmount",
+      "args": ["Rs1.2bn"],
+      "expected": {
+        "value": 1200000000,
+        "raw": "Rs1.2bn"
+      }
+    },
+    {
       "id": "rounding",
       "title": "Rounded half-up to the paisa",
       "fn": "parseAmount",

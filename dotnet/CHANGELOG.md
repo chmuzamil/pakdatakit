@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Currency.ParseAmount` and `Currency.FormatAmountInput` read million (`m`, `mn`,
+  `million`, `ملین`), billion and arab (`bn`, `billion`, `بلین`, `arab`,
+  `ارب`) and kharab (`kharab`, `کھرب`), so `Rs1.2bn` is 1,200,000,000.
+
 ## 2.9.0
 
 Feature release: account number to IBAN. The new dataset is embedded like

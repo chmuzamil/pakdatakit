@@ -91,13 +91,28 @@ _THOUSAND = r"k|thousands?|hazar|\u06c1\u0632\u0627\u0631"
 _LAKH_UNIT = r"lakhs?|lacs?|\u0644\u0627\u06a9\u06be"
 # x 10,000,000: crore(s), cr, \u06a9\u0631\u0648\u0691.
 _CRORE_UNIT = r"crores?|cr|\u06a9\u0631\u0648\u0691"
+# x 1,000,000: m, mn, million(s), ملین.
+_MILLION = r"m|mn|millions?|ملین"
+# x 1,000,000,000: bn, billion(s), بلین, arab(s), ارب.
+_BILLION = r"bn|billions?|بلین|arabs?|ارب"
+# x 100,000,000,000: kharab(s), کھرب.
+_KHARAB = r"kharabs?|کھرب"
+# Each shorthand unit and the power of ten it multiplies by.
+_UNITS = (
+    (_THOUSAND, 3),
+    (_LAKH_UNIT, 5),
+    (_MILLION, 6),
+    (_CRORE_UNIT, 7),
+    (_BILLION, 9),
+    (_KHARAB, 11),
+)
+_ANY_UNIT = "|".join(unit for unit, _ in _UNITS)
 _AMOUNT = re.compile(
     rf"^(?:{_CURRENCY}{_SPACE}*)?{_NUMBER}"
-    rf"(?:{_SPACE}*({_THOUSAND}|{_LAKH_UNIT}|{_CRORE_UNIT}))?"
+    rf"(?:{_SPACE}*({_ANY_UNIT}))?"
     rf"(?:{_SPACE}*{_CURRENCY})?(?:{_SPACE}*(/-))?\Z"
 )
-_THOUSAND_RE = re.compile(rf"(?:{_THOUSAND})\Z")
-_LAKH_RE = re.compile(rf"(?:{_LAKH_UNIT})\Z")
+_UNIT_RES = tuple((re.compile(rf"(?:{unit})\Z"), exp) for unit, exp in _UNITS)
 # Urdu (Extended Arabic-Indic) and Arabic-Indic digits, and the Arabic decimal
 # and thousands separators; then ASCII-only lower-casing.
 _TRANSLATE = {
@@ -117,11 +132,10 @@ def _unit_exponent(unit: Optional[str]) -> int:
     """The power of ten a shorthand unit multiplies by."""
     if unit is None:
         return 0
-    if _THOUSAND_RE.match(unit):
-        return 3
-    if _LAKH_RE.match(unit):
-        return 5
-    return 7
+    for pattern, exponent in _UNIT_RES:
+        if pattern.match(unit):
+            return exponent
+    return 0
 
 
 def parse_amount(input: Any) -> Optional[ParsedAmount]:
@@ -142,16 +156,19 @@ def parse_amount(input: Any) -> Optional[ParsedAmount]:
       or ``₨`` (any case), and a trailing ``/-`` (``Rs. 5,000/-``);
     - one shorthand unit after the number, with or without a space, in any
       case: ``k``, ``thousand(s)``, ``hazar``, ``ہزار`` (x 1,000); ``lakh(s)``,
-      ``lac(s)``, ``لاکھ`` (x 100,000); ``crore(s)``, ``cr``, ``کروڑ``
-      (x 10,000,000). Decimals work with units: ``1.5 lakh`` is 150,000 and
-      ``2.25cr`` is 22,500,000;
+      ``lac(s)``, ``لاکھ`` (x 100,000); ``m``, ``mn``, ``million(s)``,
+      ``ملین`` (x 1,000,000); ``crore(s)``, ``cr``, ``کروڑ`` (x 10,000,000);
+      ``bn``, ``billion(s)``, ``بلین``, ``arab(s)``, ``ارب``
+      (x 1,000,000,000); ``kharab(s)``, ``کھرب`` (x 100,000,000,000).
+      Decimals work with units: ``1.5 lakh`` is 150,000, ``2.25cr`` is
+      22,500,000 and ``Rs1.2bn`` is 1,200,000,000;
     - whitespace around and between the parts (spaces, tabs, line breaks and
       no-break spaces).
 
     Rejected (``None``): non-string or empty input, negative or signed amounts
     (``-500``, ``+500``), ranges (``5-10k``), more than one number
     (``500 600``), two currency marks or two units, leftover letters
-    (``500 rupees``, ``5kk``), grouping that could be read two ways or is
+    (``500 rupees``, ``5kk``, ``5b``), grouping that could be read two ways or is
     broken (``1,50``, ``1.500,00``, ``1,5000``), and amounts over Rs. 50
     trillion (50 lakh crore), beyond which a float can no longer hold every
     paisa exactly.

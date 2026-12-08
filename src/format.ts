@@ -90,18 +90,35 @@ const THOUSAND = /k|thousands?|hazar|\u06C1\u0632\u0627\u0631/.source;
 const LAKH_UNIT = /lakhs?|lacs?|\u0644\u0627\u06A9\u06BE/.source;
 /** × 10,000,000: crore(s), cr, کروڑ. */
 const CRORE_UNIT = /crores?|cr|\u06A9\u0631\u0648\u0691/.source;
+/** \u00D7 1,000,000: m, mn, million(s), \u0645\u0644\u06CC\u0646. */
+const MILLION = /m|mn|millions?|\u0645\u0644\u06CC\u0646/.source;
+/** \u00D7 1,000,000,000: bn, billion(s), \u0628\u0644\u06CC\u0646, arab(s), \u0627\u0631\u0628. */
+const BILLION =
+  /bn|billions?|\u0628\u0644\u06CC\u0646|arabs?|\u0627\u0631\u0628/.source;
+/** \u00D7 100,000,000,000: kharab(s), \u06A9\u06BE\u0631\u0628. */
+const KHARAB = /kharabs?|\u06A9\u06BE\u0631\u0628/.source;
+/** Each shorthand unit and the power of ten it multiplies by. */
+const UNITS: readonly (readonly [string, number])[] = [
+  [THOUSAND, 3],
+  [LAKH_UNIT, 5],
+  [MILLION, 6],
+  [CRORE_UNIT, 7],
+  [BILLION, 9],
+  [KHARAB, 11],
+];
 const AMOUNT = new RegExp(
   `^(?:${CURRENCY}${SPACE}*)?${NUMBER}` +
-    `(?:${SPACE}*(${THOUSAND}|${LAKH_UNIT}|${CRORE_UNIT}))?` +
+    `(?:${SPACE}*(${UNITS.map(([unit]) => unit).join('|')}))?` +
     `(?:${SPACE}*${CURRENCY})?(?:${SPACE}*(\\/-))?$`,
 );
 
 /** The power of ten a shorthand unit multiplies by. */
 function unitExponent(unit: string | undefined): number {
   if (unit === undefined) return 0;
-  if (new RegExp(`^(?:${THOUSAND})$`).test(unit)) return 3;
-  if (new RegExp(`^(?:${LAKH_UNIT})$`).test(unit)) return 5;
-  return 7;
+  for (const [pattern, exponent] of UNITS) {
+    if (new RegExp(`^(?:${pattern})$`).test(unit)) return exponent;
+  }
+  return 0;
 }
 
 /**
@@ -125,14 +142,17 @@ const MAX_PAISA = 5_000_000_000_000_000n;
  *   (any case), and a trailing `/-` (`Rs. 5,000/-`);
  * - one shorthand unit after the number, with or without a space, in any
  *   case: `k`, `thousand(s)`, `hazar`, `ہزار` (× 1,000); `lakh(s)`, `lac(s)`,
- *   `لاکھ` (× 100,000); `crore(s)`, `cr`, `کروڑ` (× 10,000,000). Decimals
- *   work with units: `1.5 lakh` is 150,000 and `2.25cr` is 22,500,000;
+ *   `لاکھ` (× 100,000); `m`, `mn`, `million(s)`, `ملین` (× 1,000,000);
+ *   `crore(s)`, `cr`, `کروڑ` (× 10,000,000); `bn`, `billion(s)`, `بلین`,
+ *   `arab(s)`, `ارب` (× 1,000,000,000); `kharab(s)`, `کھرب`
+ *   (× 100,000,000,000). Decimals work with units: `1.5 lakh` is 150,000,
+ *   `2.25cr` is 22,500,000 and `Rs1.2bn` is 1,200,000,000;
  * - whitespace around and between the parts (spaces, tabs, line breaks and
  *   no-break spaces).
  *
  * Rejected (`null`): empty input, negative or signed amounts (`-500`,
  * `+500`), ranges (`5-10k`), more than one number (`500 600`), two currency
- * marks or two units, leftover letters (`500 rupees`, `5kk`), grouping that
+ * marks or two units, leftover letters (`500 rupees`, `5kk`, `5b`), grouping that
  * could be read two ways or is broken (`1,50`, `1.500,00`, `1,5000`), and
  * amounts over Rs. 50 trillion (50 lakh crore), beyond which a number can no
  * longer hold every paisa exactly.

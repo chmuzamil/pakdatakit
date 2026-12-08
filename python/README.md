@@ -84,7 +84,8 @@ pdk.check_phone_input("0300 12")              # 'incomplete'
 `parse_amount` reads a rupee amount as people type it: grouped or plain digits
 (`150,000`, `1,50,000`, `1,234.50`), Urdu or Arabic-Indic digits, one `Rs`,
 `Rs.`, `PKR` or `₨` mark, a trailing `/-`, and one unit (`k`, `thousand`,
-`hazar`, `lakh`, `lac`, `crore`, `cr`, `ہزار`, `لاکھ`, `کروڑ`), and returns
+`hazar`, `lakh`, `lac`, `crore`, `cr`, `m`, `mn`, `million`, `bn`, `billion`,
+`arab`, `kharab`, `ہزار`, `لاکھ`, `کروڑ`, `ملین`, `بلین`, `ارب`, `کھرب`), and returns
 `ParsedAmount(value, raw)` with the value rounded half-up to the paisa
 (`"2.25cr"` → `22500000.0`). It returns `None`, never raising, for non-strings,
 empty input, signs, ranges (`5-10k`), two numbers, marks or units, leftover

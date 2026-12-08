@@ -2151,6 +2151,195 @@
           "returns": {
             "type": "List[BankInfo]"
           }
+        },
+        {
+          "kind": "class",
+          "name": "IbanRule",
+          "signature": "@dataclass(frozen=True)\nclass IbanRule",
+          "doc": "One bank's rule for turning an account number into an IBAN (see {@link get_iban_rules}).",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str",
+              "default": null,
+              "doc": "4-letter IBAN bank code, as in {@link get_bank_info}."
+            },
+            {
+              "name": "input",
+              "type": "str",
+              "default": null,
+              "doc": "`account` (the account number), `mobile` (a wallet that uses the mobile number) or `none` (the IBAN can't be worked out; see `reason`)."
+            },
+            {
+              "name": "convertible",
+              "type": "bool",
+              "default": null,
+              "doc": "`False` when the IBAN can't be worked out from the number."
+            },
+            {
+              "name": "evidence",
+              "type": "str",
+              "default": null,
+              "doc": "`official` (the bank's own IBAN page or generator), `tested` (real accounts checked against the IBAN the bank's app shows) or `published` (account numbers and IBANs that organisations publish for donations)."
+            },
+            {
+              "name": "evidence_note",
+              "type": "str",
+              "default": null,
+              "doc": "What the evidence is, in one sentence."
+            },
+            {
+              "name": "source_url",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "The bank's own page for the rule, or `None`."
+            },
+            {
+              "name": "checked_at",
+              "type": "str",
+              "default": null,
+              "doc": "When the rule was last checked (YYYY-MM-DD)."
+            },
+            {
+              "name": "format",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "What the customer sees, e.g. \"14 digits: the 4-digit branch code and ...\"."
+            },
+            {
+              "name": "rule",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "The rule in one sentence."
+            },
+            {
+              "name": "accepted",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "The lengths that are converted, in words, e.g. \"14 digits\"."
+            },
+            {
+              "name": "example",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "A made-up account number in the bank's format."
+            },
+            {
+              "name": "needs_branch",
+              "type": "bool",
+              "default": null,
+              "doc": "`True` when a shorter account number also needs the branch code (Meezan)."
+            },
+            {
+              "name": "reason",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "Why the IBAN can't be worked out (`convertible` is `False`), otherwise `None`."
+            },
+            {
+              "name": "iban_tool",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one."
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "class",
+          "name": "AccountToIbanResult",
+          "signature": "@dataclass(frozen=True)\nclass AccountToIbanResult",
+          "doc": "The result of {@link account_to_iban}.\n\nWhen `ok` is `True`, `iban`, `bban`, `bank_code` and `evidence`\nare set. When it is `False`, `reason` is one of `unknown_bank`,\n`empty`, `not_digits`, `already_iban`, `need_branch`, `length` or\n`not_convertible`, `message` is a sentence to show the user and\n`iban_tool` is the bank's own IBAN generator, where it has one.",
+          "fields": [
+            {
+              "name": "ok",
+              "type": "bool",
+              "default": null,
+              "doc": ""
+            },
+            {
+              "name": "iban",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": "The IBAN, 24 characters without spaces."
+            },
+            {
+              "name": "bban",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": "The 16-character account part of the IBAN (characters 9-24)."
+            },
+            {
+              "name": "bank_code",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": ""
+            },
+            {
+              "name": "evidence",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": "`official`, `tested` or `published` (see {@link IbanRule})."
+            },
+            {
+              "name": "reason",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": ""
+            },
+            {
+              "name": "message",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": ""
+            },
+            {
+              "name": "iban_tool",
+              "type": "Optional[str]",
+              "default": "None",
+              "doc": ""
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "get_iban_rules",
+          "signature": "def get_iban_rules() -> List[IbanRule]",
+          "doc": "Lists the banks and wallets {@link account_to_iban} knows, sorted by\ncode: each one's rule, the evidence for it, and the banks whose IBAN can't\nbe worked out from the account number (`convertible` is `False`).",
+          "params": [],
+          "returns": {
+            "type": "List[IbanRule]"
+          }
+        },
+        {
+          "kind": "function",
+          "name": "account_to_iban",
+          "signature": "def account_to_iban(\n    bank_code: str,\n    account: str,\n    branch: Optional[str] = None,\n) -> AccountToIbanResult",
+          "doc": "Works out the IBAN from the account number a customer sees on their\ncheque book or banking app, for the banks whose rule is known (see\n{@link get_iban_rules}). SadaPay and NayaPay take the mobile number.\n\nEach bank fills the IBAN from its account numbers in its own way, so every\nbank has its own rule, and only the account-number lengths a rule is\nproven for are converted. Any other length is refused: a wrong rule would\nstill give an IBAN that passes {@link validate_iban}, for someone else's\naccount. This is a calculation, not verification that the account exists\nor belongs to anyone: confirm the IBAN with the account holder or the bank\nbefore sending money.\n\nSpaces, dashes, dots and slashes are ignored, and Urdu digits are read.\n\n```python\n>>> account_to_iban(\"MEZN\", \"0101 1234567890\").iban\n'PK39MEZN0001011234567890'\n>>> account_to_iban(\"MEZN\", \"1234567890\", branch=\"0101\").ok\nTrue\n>>> account_to_iban(\"ALFH\", \"0123-4567890123\").bban\n'0123004567890123'\n>>> account_to_iban(\"HABB\", \"1234567890123\").reason\n'length'\n```\n\n:param bank_code: 4-letter IBAN bank code, such as `MEZN` (see {@link get_banks})\n:param account: The account number, or the mobile number for SadaPay and NayaPay\n:param branch: The 4-digit branch code, for a 10-digit Meezan account number\n:returns: The IBAN, or the reason it can't be worked out",
+          "params": [
+            {
+              "name": "bank_code",
+              "type": "str",
+              "default": null,
+              "keywordOnly": false
+            },
+            {
+              "name": "account",
+              "type": "str",
+              "default": null,
+              "keywordOnly": false
+            },
+            {
+              "name": "branch",
+              "type": "Optional[str]",
+              "default": "None",
+              "keywordOnly": false
+            }
+          ],
+          "returns": {
+            "type": "AccountToIbanResult"
+          }
         }
       ]
     },

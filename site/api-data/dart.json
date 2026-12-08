@@ -3695,6 +3695,614 @@
           "returns": {
             "type": "List<BankInfo>"
           }
+        },
+        {
+          "kind": "enum",
+          "name": "IbanRuleEvidence",
+          "signature": "enum IbanRuleEvidence",
+          "doc": "How a bank's account-number rule is known.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "String",
+              "default": null,
+              "doc": "The value used by the npm package, e.g. `\"tested\"`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "values": [
+            {
+              "name": "official",
+              "doc": "The bank's own IBAN page or generator."
+            },
+            {
+              "name": "tested",
+              "doc": "Real accounts checked against the IBAN the bank's app shows."
+            },
+            {
+              "name": "published",
+              "doc": "Account numbers and IBANs that organisations publish for donations."
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "String toJson()",
+              "doc": "Returns {@link value}.",
+              "params": [],
+              "returns": {
+                "type": "String"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "fromValue",
+              "signature": "static IbanRuleEvidence fromValue(String value)",
+              "doc": "The evidence whose {@link value} is {@link value}.",
+              "params": [
+                {
+                  "name": "value",
+                  "type": "String",
+                  "default": null,
+                  "named": false,
+                  "required": true
+                }
+              ],
+              "returns": {
+                "type": "IbanRuleEvidence"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "name": "IbanRuleInput",
+          "signature": "enum IbanRuleInput",
+          "doc": "What {@link accountToIban} takes for a bank.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "String",
+              "default": null,
+              "doc": "The value used by the npm package, e.g. `\"account\"`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "values": [
+            {
+              "name": "account",
+              "doc": "The account number."
+            },
+            {
+              "name": "mobile",
+              "doc": "The mobile number (a wallet such as SadaPay or NayaPay)."
+            },
+            {
+              "name": "none",
+              "doc": "Nothing: the IBAN can't be worked out (see {@link IbanRule.reason})."
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "String toJson()",
+              "doc": "Returns {@link value}.",
+              "params": [],
+              "returns": {
+                "type": "String"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "fromValue",
+              "signature": "static IbanRuleInput fromValue(String value)",
+              "doc": "The input whose {@link value} is {@link value}.",
+              "params": [
+                {
+                  "name": "value",
+                  "type": "String",
+                  "default": null,
+                  "named": false,
+                  "required": true
+                }
+              ],
+              "returns": {
+                "type": "IbanRuleInput"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "name": "AccountToIbanError",
+          "signature": "enum AccountToIbanError",
+          "doc": "Why {@link accountToIban} could not make an IBAN.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "String",
+              "default": null,
+              "doc": "The value used by the npm package, e.g. `\"need_branch\"`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "values": [
+            {
+              "name": "unknownBank",
+              "doc": "No account-number rule for this bank code."
+            },
+            {
+              "name": "empty",
+              "doc": "Nothing was entered."
+            },
+            {
+              "name": "notDigits",
+              "doc": "Something other than digits was entered."
+            },
+            {
+              "name": "alreadyIban",
+              "doc": "The input is already an IBAN."
+            },
+            {
+              "name": "needBranch",
+              "doc": "This length needs the branch code too (Meezan)."
+            },
+            {
+              "name": "length",
+              "doc": "A length the bank's rule is not proven for."
+            },
+            {
+              "name": "notConvertible",
+              "doc": "The bank's IBAN can't be worked out from the account number."
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "String toJson()",
+              "doc": "Returns {@link value}.",
+              "params": [],
+              "returns": {
+                "type": "String"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "IbanRule",
+          "signature": "class IbanRule",
+          "doc": "One bank's rule for turning an account number into an IBAN.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "String",
+              "default": null,
+              "doc": "4-letter IBAN bank code, as in {@link getBankInfo}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "input",
+              "type": "IbanRuleInput",
+              "default": null,
+              "doc": "{@link IbanRuleInput.account} (the account number), {@link IbanRuleInput.mobile}\n(a wallet that uses the mobile number) or {@link IbanRuleInput.none} (the\nIBAN can't be worked out; see {@link reason}).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "convertible",
+              "type": "bool",
+              "default": null,
+              "doc": "`false` when the IBAN can't be worked out from the number.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidence",
+              "type": "IbanRuleEvidence",
+              "default": null,
+              "doc": "How the rule is known.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidenceNote",
+              "type": "String",
+              "default": null,
+              "doc": "What the evidence is, in one sentence.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "sourceUrl",
+              "type": "String?",
+              "default": null,
+              "doc": "The bank's own page for the rule, or `null`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "checkedAt",
+              "type": "String",
+              "default": null,
+              "doc": "When the rule was last checked (`YYYY-MM-DD`).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "format",
+              "type": "String?",
+              "default": null,
+              "doc": "What the customer sees, e.g. \"14 digits: the 4-digit branch code and …\".",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "rule",
+              "type": "String?",
+              "default": null,
+              "doc": "The rule in one sentence.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "accepted",
+              "type": "String?",
+              "default": null,
+              "doc": "The lengths that are converted, in words, e.g. \"14 digits\".",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "example",
+              "type": "String?",
+              "default": null,
+              "doc": "A made-up account number in the bank's format.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "needsBranch",
+              "type": "bool",
+              "default": null,
+              "doc": "`true` when a shorter account number also needs the branch code\n(Meezan).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "reason",
+              "type": "String?",
+              "default": null,
+              "doc": "Why the IBAN can't be worked out ({@link convertible} is `false`), otherwise\n`null`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "ibanTool",
+              "type": "String?",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "IbanRule",
+              "signature": "const IbanRule({\n  required String code,\n  required IbanRuleInput input,\n  required bool convertible,\n  required IbanRuleEvidence evidence,\n  required String evidenceNote,\n  String? sourceUrl,\n  required String checkedAt,\n  String? format,\n  String? rule,\n  String? accepted,\n  String? example,\n  required bool needsBranch,\n  String? reason,\n  String? ibanTool,\n})",
+              "doc": "Creates a rule value.",
+              "params": [
+                {
+                  "name": "code",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "input",
+                  "type": "IbanRuleInput",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "convertible",
+                  "type": "bool",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "evidence",
+                  "type": "IbanRuleEvidence",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "evidenceNote",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "sourceUrl",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "checkedAt",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "format",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "rule",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "accepted",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "example",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "needsBranch",
+                  "type": "bool",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "reason",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "ibanTool",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                }
+              ],
+              "returns": null
+            },
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "Map<String, Object?> toJson()",
+              "doc": "JSON form, with the same keys as the npm package.",
+              "params": [],
+              "returns": {
+                "type": "Map<String, Object?>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "AccountToIbanResult",
+          "signature": "class AccountToIbanResult",
+          "doc": "The result of [accountToIban]: an IBAN when {@link ok}, otherwise the {@link reason}\nand a {@link message} to show the user.",
+          "fields": [
+            {
+              "name": "ok",
+              "type": "bool",
+              "default": null,
+              "doc": "`true` when the IBAN was worked out.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "iban",
+              "type": "String?",
+              "default": null,
+              "doc": "The IBAN, 24 characters without spaces; `null` when not {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bban",
+              "type": "String?",
+              "default": null,
+              "doc": "The 16-character account part of the IBAN (characters 9–24); `null`\nwhen not {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bankCode",
+              "type": "String?",
+              "default": null,
+              "doc": "The 4-letter bank code; `null` when not {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidence",
+              "type": "IbanRuleEvidence?",
+              "default": null,
+              "doc": "How the bank's rule is known; `null` when not {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "reason",
+              "type": "AccountToIbanError?",
+              "default": null,
+              "doc": "Why the IBAN could not be worked out; `null` when {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "message",
+              "type": "String?",
+              "default": null,
+              "doc": "A sentence to show the user; `null` when {@link ok}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "ibanTool",
+              "type": "String?",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one; `null` when {@link ok}.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "AccountToIbanResult",
+              "signature": "const AccountToIbanResult({\n  required bool ok,\n  String? iban,\n  String? bban,\n  String? bankCode,\n  IbanRuleEvidence? evidence,\n  AccountToIbanError? reason,\n  String? message,\n  String? ibanTool,\n})",
+              "doc": "Creates a result value.",
+              "params": [
+                {
+                  "name": "ok",
+                  "type": "bool",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "iban",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "bban",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "bankCode",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "evidence",
+                  "type": "IbanRuleEvidence?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "reason",
+                  "type": "AccountToIbanError?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "message",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                },
+                {
+                  "name": "ibanTool",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": false
+                }
+              ],
+              "returns": null
+            },
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "Map<String, Object?> toJson()",
+              "doc": "JSON form, with the same keys as the npm package.",
+              "params": [],
+              "returns": {
+                "type": "Map<String, Object?>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "getIbanRules",
+          "signature": "List<IbanRule> getIbanRules()",
+          "doc": "Lists the banks and wallets {@link accountToIban} knows, sorted by code: each\none's rule, the evidence for it, and the banks whose IBAN can't be worked\nout from the account number ({@link IbanRule.convertible} is `false`).",
+          "params": [],
+          "returns": {
+            "type": "List<IbanRule>"
+          }
+        },
+        {
+          "kind": "function",
+          "name": "accountToIban",
+          "signature": "AccountToIbanResult accountToIban(\n  String bankCode,\n  String account, {\n  String? branch,\n})",
+          "doc": "Works out the IBAN from the account number a customer sees on their\ncheque book or banking app, for the banks whose rule is known (see\n{@link getIbanRules}). SadaPay and NayaPay take the mobile number.\n\nEach bank fills the IBAN from its account numbers in its own way, so every\nbank has its own rule, and only the account-number lengths a rule is\nproven for are converted. Any other length is refused\n({@link AccountToIbanError.length}): a wrong rule would still give an IBAN that\npasses {@link validateIBAN}, for someone else's account. This is a calculation,\nnot verification that the account exists or belongs to anyone: confirm\nthe IBAN with the account holder or the bank before sending money.\n\nSpaces, dashes, dots and slashes are ignored, and Urdu digits are read.\n{@link branch} is the 4-digit branch code, for a 10-digit Meezan account number.\n\n```dart\naccountToIban('MEZN', '0101 1234567890').iban;\n// PK39MEZN0001011234567890\naccountToIban('MEZN', '1234567890', branch: '0101').ok; // true\naccountToIban('ALFH', '0123-4567890123').iban;\n// PK60ALFH0123004567890123\naccountToIban('HABB', '1234567890123').reason;\n// AccountToIbanError.length\n```\n\nNever throws.",
+          "params": [
+            {
+              "name": "bankCode",
+              "type": "String",
+              "default": null,
+              "named": false,
+              "required": true
+            },
+            {
+              "name": "account",
+              "type": "String",
+              "default": null,
+              "named": false,
+              "required": true
+            },
+            {
+              "name": "branch",
+              "type": "String?",
+              "default": null,
+              "named": true,
+              "required": false
+            }
+          ],
+          "returns": {
+            "type": "AccountToIbanResult"
+          }
         }
       ]
     },

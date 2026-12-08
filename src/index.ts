@@ -43,6 +43,8 @@ export {
   getBanks,
   accountToIban,
   getIbanRules,
+  findIBANs,
+  type IbanMatch,
   type AccountToIbanError,
   type AccountToIbanResult,
   type IbanRule,
@@ -106,6 +108,9 @@ export {
   getNumberType,
   validateLandline,
   getAreaCode,
+  findPhones,
+  type PhoneMatch,
+  type FindPhonesOptions,
   type NumberInfo,
   type NumberType,
 } from './numbers.js';
@@ -156,6 +161,12 @@ export {
   type AddressPart,
   type PhoneRiskFlag,
 } from './quality.js';
+export {
+  redactPII,
+  type PIIType,
+  type RedactPIIOptions,
+  type RedactedText,
+} from './privacy.js';
 export {
   getSalesTaxRate,
   calculateSalesTax,

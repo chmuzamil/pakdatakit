@@ -215,6 +215,34 @@ export const API: Record<string, Api> = {
   validateCNIC: { cs: 'Cnic.Validate', php: 'Cnic::validate' },
   getCNICInfo: { cs: 'Cnic.GetInfo', php: 'Cnic::getInfo' },
   findCNICs: { py: 'find_cnics', cs: 'Cnic.FindAll', php: 'Cnic::findAll' },
+  findPhones: {
+    py: 'find_phones',
+    cs: 'Numbers.FindAll',
+    php: 'Numbers::findAll',
+  },
+  findIBANs: { py: 'find_ibans', cs: 'Iban.FindAll', php: 'Iban::findAll' },
+  redactPII: {
+    py: 'redact_pii',
+    cs: 'Privacy.RedactPii',
+    php: 'Privacy::redactPII',
+    // PHP takes the options as named parameters; .NET as a RedactPiiOptions record.
+    render: {
+      cs: (a, k) =>
+        Object.keys(k).length === 0
+          ? `Privacy.RedactPii(${lit('cs', a[0])})`
+          : `Privacy.RedactPii(${lit('cs', a[0])}, new RedactPiiOptions { ${Object.entries(
+              k,
+            )
+              .map(([n, v]) =>
+                n === 'style'
+                  ? `Style = RedactStyle.${pascal(String(v))}`
+                  : `${pascal(n)} = ${lit('cs', v, n)}`,
+              )
+              .join(', ')} })`,
+      php: (a, k) =>
+        `Privacy::redactPII(${[lit('php', a[0]), ...Object.entries(k).map(([n, v]) => `${n}: ${lit('php', v)}`)].join(', ')})`,
+    },
+  },
   maskCNICs: {
     py: 'mask_cnics',
     cs: 'Cnic.Mask',

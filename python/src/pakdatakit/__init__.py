@@ -68,8 +68,10 @@ from .iban import (
     AccountToIbanResult,
     BankInfo,
     BankSwiftSource,
+    IbanMatch,
     IbanRule,
     account_to_iban,
+    find_ibans,
     get_bank_from_iban,
     get_bank_info,
     get_banks,
@@ -98,7 +100,9 @@ from .input import (
 from .networks import get_network
 from .numbers import (
     NumberInfo,
+    PhoneMatch,
     analyze_number,
+    find_phones,
     get_area_code,
     get_number_type,
     validate_landline,
@@ -122,6 +126,7 @@ from .postal import (
     search_post_offices,
     search_postal_codes,
 )
+from .privacy import RedactedText, redact_pii
 from .quality import (
     ADDRESS_WEIGHTS,
     AddressPart,
@@ -222,6 +227,8 @@ __all__ = [
     "AccountToIbanResult",
     "account_to_iban",
     "get_iban_rules",
+    "IbanMatch",
+    "find_ibans",
     # postal
     "get_city_by_postal_code",
     "get_postal_code",
@@ -365,6 +372,11 @@ __all__ = [
     "get_number_type",
     "validate_landline",
     "get_area_code",
+    "PhoneMatch",
+    "find_phones",
+    # privacy
+    "RedactedText",
+    "redact_pii",
     # raast
     "EmvField",
     "MerchantAccountInfo",

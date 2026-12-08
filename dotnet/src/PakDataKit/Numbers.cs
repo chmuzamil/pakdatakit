@@ -39,6 +39,17 @@ public enum NumberType
 public sealed record NumberInfo(
     NumberType Type, string Formatted, string? E164, string? AreaCode, IReadOnlyList<string> Cities);
 
+/// <summary>A telephone number that <see cref="Numbers.FindAll"/> found in free text.</summary>
+/// <param name="Raw">The text as written, e.g. <c>+92 300 1234567</c> or <c>(042) 3576-1234</c>.</param>
+/// <param name="Type">Mobile, landline, UAN, toll-free or premium rate.</param>
+/// <param name="Formatted">National format, as <see cref="Numbers.Analyze"/> gives it, e.g. <c>0300-1234567</c>.</param>
+/// <param name="E164">E.164 format, e.g. <c>+923001234567</c>; <c>null</c> for a UAN written without an area code.</param>
+/// <param name="AreaCode">Area code with trunk prefix (e.g. <c>042</c>) for landlines and UANs.</param>
+/// <param name="Start">Index of the first character in the text (UTF-16 code units, as <see cref="string"/> indexes).</param>
+/// <param name="End">Index just after the last character, so <c>text[Start..End]</c> is <see cref="Raw"/>.</param>
+public sealed record PhoneMatch(
+    string Raw, NumberType Type, string Formatted, string? E164, string? AreaCode, int Start, int End);
+
 /// <summary>Landline, UAN, toll-free and premium numbers.</summary>
 public static class Numbers
 {
@@ -191,6 +202,136 @@ public static class Numbers
         }
         return null;
     }
+
+    /// <summary>One digit: ASCII, Arabic-Indic or Urdu.</summary>
+    private const string PhoneDigit = "[0-9٠-٩۰-۹]";
+
+    /// <summary>
+    /// What may join two digit groups of one number: spaces, or one mark (a
+    /// dash, dot, slash or bracket), or <c>)</c> then a mark.
+    /// </summary>
+    private const string PhoneJoin =
+        @"(?:[ \t]+|[ \t]*[-./()‐-―][ \t]*|[ \t]*\)[ \t]*[-./‐-―][ \t]*)";
+
+    /// <summary>A run of digit groups, with an optional leading <c>+</c> or <c>(</c>.</summary>
+    private static readonly SafeRegex PhoneRun =
+        Js.Rx($@"(?:\+[ \t]*\(?[ \t]*|\([ \t]*)?{PhoneDigit}+(?:{PhoneJoin}{PhoneDigit}+)*");
+
+    private static readonly SafeRegex PhoneGroup = Js.Rx($"{PhoneDigit}+");
+
+    /// <summary>A letter or digit right before or after a number means it is part of a longer token.</summary>
+    private static readonly SafeRegex WordChar = Js.Rx("[A-Za-z0-9٠-٩۰-۹]");
+
+    private static readonly SafeRegex LeadingMarks = Js.Rx(@"^[+( \t]+");
+
+    /// <summary>The most digits any Pakistani number can have, written <c>0092</c> + 12.</summary>
+    private const int MaxPhoneDigits = 16;
+
+    private static readonly NumberType[] AllNumberTypes =
+        [NumberType.Mobile, NumberType.Landline, NumberType.Uan, NumberType.TollFree, NumberType.Premium];
+
+    /// <summary>
+    /// Finds Pakistani telephone numbers in free text, such as a chat message,
+    /// a scam report or a support ticket: mobiles, landlines, UANs, toll-free
+    /// and premium-rate numbers, as <see cref="Analyze"/> recognises them.
+    /// </summary>
+    /// <remarks>
+    /// Digits are read in groups. Groups may be joined by spaces or tabs, or by
+    /// one mark (a hyphen or dash, a dot, a slash or a bracket) with spaces
+    /// around it, so <c>0300 1234567</c>, <c>0300-123-4567</c>,
+    /// <c>+92 (300) 1234567</c>, <c>(042) 3576 1234</c> and
+    /// <c>021.111.825.888</c> are found. A number may start with <c>+</c>,
+    /// <c>92</c>, <c>0092</c> or <c>0</c>. At each group the longest run of
+    /// whole groups that is a valid number is taken. A group is never split,
+    /// and a number touching a letter or another digit is skipped, so numbers
+    /// inside an IBAN, a CNIC or a longer code are not matched. Digits may be
+    /// ASCII, Urdu or Arabic-Indic. A line break never joins groups.
+    /// <para>
+    /// Mobiles must be on a prefix PTA has allocated, as in
+    /// <see cref="Phone.Validate"/>; they are found with or without the
+    /// leading <c>0</c> (<c>3001234567</c>). Landlines, toll-free, premium and
+    /// UANs with an area code must start with <c>0</c>, <c>92</c>,
+    /// <c>0092</c> or <c>+92</c>, so <c>21 3456 7890</c> is not taken for a
+    /// Karachi number. A UAN written without an area code
+    /// (<c>111-825-888</c>) is found as it is. Any run of digits that happens
+    /// to form a valid number is found, so a list of amounts or codes can
+    /// match too.
+    /// </para>
+    /// <code>
+    /// Numbers.FindAll("Call 0300-1234567 or (042) 3576 1234");
+    /// // [PhoneMatch { Raw = "0300-1234567", Type = Mobile, Formatted = "0300-1234567",
+    /// //   E164 = "+923001234567", AreaCode = null, Start = 5, End = 17 },
+    /// //  PhoneMatch { Raw = "(042) 3576 1234", Type = Landline, Formatted = "042-35761234",
+    /// //   E164 = "+924235761234", AreaCode = "042", Start = 21, End = 36 }]
+    /// Numbers.FindAll("UAN 111-825-888", [NumberType.Mobile]);  // []
+    /// </code>
+    /// </remarks>
+    /// <param name="text">Any text.</param>
+    /// <param name="types">
+    /// Which kinds of number to find. <c>null</c> (default) means all of
+    /// mobile, landline, UAN, toll-free and premium.
+    /// </param>
+    /// <returns>The matches in order, or an empty list (also for <c>null</c>). Never throws.</returns>
+    public static IReadOnlyList<PhoneMatch> FindAll(string? text, IEnumerable<NumberType>? types = null)
+    {
+        if (text is null) return [];
+        var wanted = new HashSet<NumberType>(types ?? AllNumberTypes);
+        var matches = new List<PhoneMatch>();
+        foreach (var run in PhoneRun.Matches(text))
+        {
+            var runStart = run.Index;
+            var groups = PhoneGroup.Matches(run.Value)
+                .Select(g => (Start: runStart + g.Index, End: runStart + g.Index + g.Length, g.Length))
+                .ToArray();
+            for (var i = 0; i < groups.Length; i++)
+            {
+                var first = groups[i];
+                // The leading `+` or `(` belongs to the first group only.
+                var start = i == 0 ? runStart : first.Start;
+                if (start > 0 && IsWordChar(text[start - 1])) continue;
+                var digits = 0;
+                var last = i;
+                while (last < groups.Length)
+                {
+                    digits += groups[last].Length;
+                    if (digits > MaxPhoneDigits) break;
+                    last++;
+                }
+
+                for (var j = last - 1; j >= i; j--)
+                {
+                    var end = groups[j].End;
+                    if (end < text.Length && IsWordChar(text[end])) continue;
+                    var from = start;
+                    // A `(` before the number with no `)` inside it is just text around it.
+                    if (from < first.Start && !text[first.Start..end].Contains(')')
+                        && text[from..first.Start].Contains('('))
+                    {
+                        from = first.Start;
+                    }
+
+                    var raw = text[from..end];
+                    var info = Analyze(raw);
+                    if (info is null || !wanted.Contains(info.Type)) continue;
+                    // Landlines and service numbers need their trunk 0 or country code;
+                    // a mobile or a bare 111 UAN is recognisable without one.
+                    if (info.Type != NumberType.Mobile && info.E164 is not null)
+                    {
+                        var lead = LeadingMarks.Replace(Normalize.ToAsciiDigits(raw), "");
+                        if (!lead.StartsWith('0') && !lead.StartsWith("92", StringComparison.Ordinal)) continue;
+                    }
+
+                    matches.Add(new PhoneMatch(raw, info.Type, info.Formatted, info.E164, info.AreaCode, from, end));
+                    i = j;
+                    break;
+                }
+            }
+        }
+
+        return matches;
+    }
+
+    private static bool IsWordChar(char c) => WordChar.IsMatch(c.ToString());
 
     private static string? ToNationalNumber(string value)
     {

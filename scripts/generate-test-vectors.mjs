@@ -319,6 +319,139 @@ each('cnic', ['validateCNIC', 'getCNICInfo'], cnics);
   call('cnic', 'maskCNICs', ['no ids here'], { replacement: '[x]' });
 }
 
+// 2.11.0: phone numbers and IBANs in free text (findPhones, findIBANs) and
+// redactPII. BMP-only text, as above. All numbers and IBANs are made up.
+{
+  const URDU = (d) =>
+    d.replace(/[0-9]/g, (c) => String.fromCharCode(0x06f0 + Number(c)));
+  const IBAN = 'PK36SCBL0000001123456702';
+  const phoneTexts = [
+    'Call 0300-1234567 or (042) 3576 1234',
+    '0300 1234567',
+    '03001234567',
+    '0300-123-4567',
+    '0300.1234567',
+    '0300/1234567',
+    '0300 - 1234567',
+    '+92 300 1234567',
+    '+923001234567',
+    '+92 (300) 765-4321',
+    '+92 (0) 300 1234567',
+    '+92-300-1234567',
+    '0092 345 1234567',
+    '92-300-1234567',
+    '923001234567',
+    '3001234567',
+    '(0300-1234567)',
+    '(0300) 1234567',
+    '(042) 3576 1234',
+    '042-35761234',
+    '042 35761234',
+    '+92 42 35761234',
+    '051-6123973',
+    '021-111-825-888',
+    '111-825-888',
+    'UAN 111 825 888.',
+    '0800-12345',
+    '0800-005000',
+    '0900-12345',
+    URDU('0300') + '-' + URDU('1234567'),
+    '٠٣٠٠ 1234567',
+    '0300–1234567',
+    'ID03001234567x',
+    '03001234567x',
+    'x03001234567',
+    '035012345678',
+    '0350-1234567',
+    '0300-123456',
+    '0300-12345678',
+    '35202-1234567-1',
+    IBAN,
+    'PK36 SCBL 0000 0011 2345 6702',
+    '0300-1234567, 0321-7654321; 0345 1112223',
+    '0300-1234567\n0321-7654321',
+    '0300\n1234567',
+    'Rs. 30,000 paid on 2026-12-09',
+    'order 21 3456 7890',
+    '',
+    'no numbers here',
+    ' 0300-1234567 ',
+  ];
+  for (const text of phoneTexts) call('numbers', 'findPhones', [text]);
+  const mixed =
+    'Call 0300-1234567, (042) 3576 1234, 021-111-825-888 or 0800-12345';
+  call('numbers', 'findPhones', [mixed], { types: ['mobile'] });
+  call('numbers', 'findPhones', [mixed], { types: ['landline', 'uan'] });
+  call('numbers', 'findPhones', [mixed], { types: [] });
+  for (const value of [null, 42, undefined])
+    call('numbers', 'findPhones', [value]);
+
+  const ibanTexts = [
+    IBAN,
+    'Send to ' + IBAN + ' today',
+    'PK36 SCBL 0000 0011 2345 6702',
+    'pk36 scbl 0000 0011 2345 6702',
+    'PK36-SCBL-0000-0011-2345-6702',
+    'PK36 - SCBL - 0000 0011 2345 6702',
+    'P K 3 6 SCBL0000001123456702',
+    'PK00SCBL0000001123456702',
+    'PK36SCBL000000112345670',
+    'PK36SCBL00000011234567021',
+    IBAN + 'x',
+    'x' + IBAN,
+    '(' + IBAN + ')',
+    'IBAN: ' + IBAN + '.',
+    'PK36 1CBL 0000 0011 2345 6702',
+    'PKR 36 SCBL 0000 0011 2345 6702',
+    IBAN + ' and PK36SCBL0000001123456702',
+    'PK36SCBL\n0000001123456702',
+    '',
+    'no ibans here',
+  ];
+  for (const text of ibanTexts) call('iban', 'findIBANs', [text]);
+  for (const value of [null, 42, undefined]) call('iban', 'findIBANs', [value]);
+
+  const piiTexts = [
+    'CNIC 35202-1234567-1, call 0300-1234567, mail ali.k@gmail.com, IBAN PK36 SCBL 0000 0011 2345 6702',
+    'My CNIC is 35202-1234567-1',
+    'Ring 0300-1234567 or 042-35761234',
+    'Email: someone+tag@mail.example.pk.',
+    'a@b.co',
+    'not an email: a@b, @x.com, name@',
+    '03001234567@example.com',
+    'IBAN ' + IBAN + ' (account 0300-1234567)',
+    'PK00SCBL0000001123456702',
+    'CNIC\n35202\n1234567\n1',
+    'two cnics: 35202-1234567-1 / 61101-7654321-2',
+    'UAN 111-825-888 and 0800-12345',
+    URDU('35202') + '-' + URDU('1234567') + '-' + URDU('1'),
+    'nothing personal here',
+    '',
+  ];
+  for (const text of piiTexts) {
+    call('privacy', 'redactPII', [text]);
+    call('privacy', 'redactPII', [text], { style: 'mask' });
+  }
+  const all = piiTexts[0];
+  call('privacy', 'redactPII', [all], { types: ['email', 'iban'] });
+  call('privacy', 'redactPII', [all], { types: ['phone'] });
+  call('privacy', 'redactPII', [all], { types: [] });
+  call('privacy', 'redactPII', [all], { labels: { cnic: '<id>', email: '' } });
+  call('privacy', 'redactPII', [all], { labels: { phone: 42 } });
+  call('privacy', 'redactPII', [all], { style: 'mask', mask: '*' });
+  call('privacy', 'redactPII', [all], { style: 'mask', mask: '' });
+  call('privacy', 'redactPII', [all], { style: 'mask', mask: '$&' });
+  call('privacy', 'redactPII', [all], { labels: { phone: '$1' } });
+  call('privacy', 'redactPII', [all], { style: 'other' });
+  call('privacy', 'redactPII', [piiTexts[9]], { acrossLines: true });
+  call('privacy', 'redactPII', [piiTexts[9]], {
+    acrossLines: true,
+    style: 'mask',
+  });
+  for (const value of [null, 42, undefined])
+    call('privacy', 'redactPII', [value]);
+}
+
 // 2.7.2: Jaanch's redaction cases, spacing forms, line breaks and ordinary
 // text, from scripts/fixtures/cnic-text-cases.json (see its description).
 {

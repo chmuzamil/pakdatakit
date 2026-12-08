@@ -25,6 +25,7 @@ use PakDataKit\Passport;
 use PakDataKit\Phone;
 use PakDataKit\Population;
 use PakDataKit\Postal;
+use PakDataKit\Privacy;
 use PakDataKit\Quality;
 use PakDataKit\RaastQr;
 use PakDataKit\SalesTax;
@@ -52,8 +53,8 @@ final class FuzzTest extends TestCase
     private const CLASSES = [
         Address::class, Bills::class, Cnic::class, Courier::class, Geo::class, Holidays::class, Iban::class, Input::class,
         Networks::class, Numbers::class, PakData::class, Passport::class, Phone::class, Population::class, Postal::class,
-        Quality::class, RaastQr::class, Tax::class, Text::class, VehiclePlate::class, WhatsApp::class, Withholding::class,
-        Zakat::class,
+        Privacy::class, Quality::class, RaastQr::class, Tax::class, Text::class, VehiclePlate::class, WhatsApp::class,
+        Withholding::class, Zakat::class,
     ];
 
     /** @return list<string|null> Inputs that can never be valid for any validator or parser. */
@@ -157,7 +158,8 @@ final class FuzzTest extends TestCase
             'Bills::parseElectricityRef', 'Bills::validateElectricityRef', 'Courier::normalizeCity',
             'Cnic::findAll', 'Cnic::mask', 'Text::romanUrduKey', 'Text::slugify',
             'PakData::getDataInfo', 'Population::getDistrict', 'Population::getTehsil', 'Zakat::getNisab',
-            'Zakat::deduction', 'Withholding::getRates',
+            'Zakat::deduction', 'Withholding::getRates', 'Numbers::findAll', 'Iban::findAll',
+            'Privacy::redactPII',
         ] as $expected) {
             self::assertContains($expected, $names);
         }

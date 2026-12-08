@@ -254,3 +254,151 @@ export function getAreaCode(city: string): string | null {
   );
   return entry ? `0${entry.code}` : null;
 }
+
+/** One digit: ASCII, Arabic-Indic or Urdu. */
+const PHONE_DIGIT = '[0-9\u0660-\u0669\u06F0-\u06F9]';
+/** What may join two digit groups of one number: spaces, or one mark (a dash, dot, slash or bracket), or `)` then a mark. */
+const PHONE_JOIN = String.raw`(?:[ \t]+|[ \t]*[-./()\u2010-\u2015][ \t]*|[ \t]*\)[ \t]*[-./\u2010-\u2015][ \t]*)`;
+/** A run of digit groups, with an optional leading `+` or `(`. */
+const PHONE_RUN = new RegExp(
+  String.raw`(?:\+[ \t]*\(?[ \t]*|\([ \t]*)?` +
+    `${PHONE_DIGIT}+(?:${PHONE_JOIN}${PHONE_DIGIT}+)*`,
+  'g',
+);
+const PHONE_GROUP = new RegExp(`${PHONE_DIGIT}+`, 'g');
+/** A letter or digit right before or after a number means it is part of a longer token. */
+const WORD_CHAR = /[A-Za-z0-9\u0660-\u0669\u06F0-\u06F9]/;
+/** The most digits any Pakistani number can have, written `0092` + 12. */
+const MAX_PHONE_DIGITS = 16;
+const ALL_NUMBER_TYPES: readonly NumberType[] = [
+  'mobile',
+  'landline',
+  'uan',
+  'toll-free',
+  'premium',
+];
+
+/** A telephone number that {@link findPhones} found in free text. */
+export interface PhoneMatch {
+  /** The text as written, e.g. `+92 300 1234567` or `(042) 3576-1234`. */
+  raw: string;
+  /** Mobile, landline, UAN, toll-free or premium rate. */
+  type: NumberType;
+  /** National format, as {@link analyzeNumber} gives it, e.g. `0300-1234567`. */
+  formatted: string;
+  /** E.164 format, e.g. `+923001234567`. `null` for a UAN written without an area code. */
+  e164: string | null;
+  /** Area code with trunk prefix (e.g. `042`) for landlines and UANs. */
+  areaCode: string | null;
+  /** Offset of the first character in the text (UTF-16 code units). */
+  start: number;
+  /** Offset just after the last character (UTF-16 code units). */
+  end: number;
+}
+
+/** Options for {@link findPhones}. */
+export interface FindPhonesOptions {
+  /**
+   * Which kinds of number to find. Default: all of `mobile`, `landline`,
+   * `uan`, `toll-free` and `premium`.
+   */
+  types?: readonly NumberType[];
+}
+
+/**
+ * Finds Pakistani telephone numbers in free text, such as a chat message, a
+ * scam report or a support ticket: mobiles, landlines, UANs, toll-free and
+ * premium-rate numbers, as {@link analyzeNumber} recognises them.
+ *
+ * Digits are read in groups. Groups may be joined by spaces or tabs, or by
+ * one mark (a hyphen or dash, a dot, a slash or a bracket) with spaces
+ * around it, so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`,
+ * `(042) 3576 1234` and `021.111.825.888` are found. A number may start
+ * with `+`, `92`, `0092` or `0`. At each group the longest run of whole
+ * groups that is a valid number is taken. A group is never split, and a
+ * number touching a letter or another digit is skipped, so numbers inside
+ * an IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,
+ * Urdu or Arabic-Indic. A line break never joins groups.
+ *
+ * Mobiles must be on a prefix PTA has allocated, as in {@link validatePhone};
+ * they are found with or without the leading `0` (`3001234567`). Landlines,
+ * toll-free, premium and UANs with an area code must start with `0`, `92`,
+ * `0092` or `+92`, so `21 3456 7890` is not taken for a Karachi number. A
+ * UAN written without an area code (`111-825-888`) is found as it is.
+ * Any run of digits that happens to form a valid number is found, so a list
+ * of amounts or codes can match too.
+ *
+ * @example
+ * findPhones('Call 0300-1234567 or (042) 3576 1234');
+ * // [{ raw: '0300-1234567', type: 'mobile', formatted: '0300-1234567',
+ * //    e164: '+923001234567', areaCode: null, start: 5, end: 17 },
+ * //  { raw: '(042) 3576 1234', type: 'landline', formatted: '042-35761234',
+ * //    e164: '+924235761234', areaCode: '042', start: 21, end: 36 }]
+ * findPhones('UAN 111-825-888', { types: ['mobile'] }); // []
+ *
+ * @param text - Any text
+ * @param options - `types`: which kinds of number to find
+ * @returns The matches in order, or `[]` (also for a value that is not a
+ *   string). Never throws.
+ */
+export function findPhones(
+  text: string,
+  options: FindPhonesOptions = {},
+): PhoneMatch[] {
+  if (typeof text !== 'string') return [];
+  const wanted = new Set(
+    Array.isArray(options?.types) ? options.types : ALL_NUMBER_TYPES,
+  );
+  const matches: PhoneMatch[] = [];
+  for (const run of text.matchAll(PHONE_RUN)) {
+    const runStart = run.index;
+    const groups = [...run[0].matchAll(PHONE_GROUP)].map((g) => ({
+      start: runStart + g.index,
+      end: runStart + g.index + g[0].length,
+      length: g[0].length,
+    }));
+    for (let i = 0; i < groups.length; i += 1) {
+      const first = groups[i] as { start: number };
+      // The leading `+` or `(` belongs to the first group only.
+      const start = i === 0 ? runStart : first.start;
+      if (start > 0 && WORD_CHAR.test(text.charAt(start - 1))) continue;
+      let digits = 0;
+      let last = i;
+      while (last < groups.length) {
+        digits += (groups[last] as { length: number }).length;
+        if (digits > MAX_PHONE_DIGITS) break;
+        last += 1;
+      }
+      for (let j = last - 1; j >= i; j -= 1) {
+        const end = (groups[j] as { end: number }).end;
+        if (end < text.length && WORD_CHAR.test(text.charAt(end))) continue;
+        let from = start;
+        // A `(` before the number with no `)` inside it is just text around it.
+        if (from < first.start && !text.slice(first.start, end).includes(')')) {
+          if (text.slice(from, first.start).includes('(')) from = first.start;
+        }
+        const raw = text.slice(from, end);
+        const info = analyzeNumber(raw);
+        if (info === null || !wanted.has(info.type)) continue;
+        // Landlines and service numbers need their trunk 0 or country code;
+        // a mobile or a bare 111 UAN is recognisable without one.
+        if (info.type !== 'mobile' && info.e164 !== null) {
+          const lead = toAsciiDigits(raw).replace(/^[+( \t]+/, '');
+          if (!lead.startsWith('0') && !lead.startsWith('92')) continue;
+        }
+        matches.push({
+          raw,
+          type: info.type,
+          formatted: info.formatted,
+          e164: info.e164,
+          areaCode: info.areaCode,
+          start: from,
+          end,
+        });
+        i = j;
+        break;
+      }
+    }
+  }
+  return matches;
+}

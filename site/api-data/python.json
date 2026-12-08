@@ -2340,6 +2340,74 @@
           "returns": {
             "type": "AccountToIbanResult"
           }
+        },
+        {
+          "kind": "class",
+          "name": "IbanMatch",
+          "signature": "@dataclass(frozen=True)\nclass IbanMatch",
+          "doc": "A Pakistani IBAN found by {@link find_ibans}.",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "str",
+              "default": null,
+              "doc": "The text as written, e.g. `pk36 scbl 0000 0011 2345 6702`."
+            },
+            {
+              "name": "iban",
+              "type": "str",
+              "default": null,
+              "doc": "The 24 characters, upper case, no spaces: `PK36SCBL0000001123456702`."
+            },
+            {
+              "name": "formatted",
+              "type": "str",
+              "default": null,
+              "doc": "In groups of four: `PK36 SCBL 0000 0011 2345 6702`."
+            },
+            {
+              "name": "bank_code",
+              "type": "str",
+              "default": null,
+              "doc": "The four-letter bank code, e.g. `SCBL`."
+            },
+            {
+              "name": "valid",
+              "type": "bool",
+              "default": null,
+              "doc": "Whether the check digits are right (ISO 13616 mod-97), as in {@link validate_iban}."
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text, in code points (a Python string index), so `text[match.start:match.end] == match.raw`."
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character, in code points."
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "find_ibans",
+          "signature": "def find_ibans(text: Any) -> List[IbanMatch]",
+          "doc": "Finds Pakistani IBANs in free text, such as a chat message, a payment\nscreenshot's text or a support ticket.\n\nAn IBAN is `PK`, two digits, four letters and 16 letters or digits, in\nany case. It may be written unbroken or with spaces (or a hyphen) between\nany characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must not\ntouch another letter or digit at either end. Each match says whether its\nchecksum is `valid`; an IBAN with a typo is still returned, because it\nis still someone's account (useful when masking text). Filter on\n`valid` to keep only IBANs that pass {@link validate_iban}. A line\nbreak never joins characters.\n\n`start` and `end` are Python string indexes (code points); the npm\npackage counts UTF-16 code units, which differ only after a character\noutside the Basic Multilingual Plane, such as an emoji.\n\nReturns the matches in order, or `[]` (also for a value that is not a\nstring). Never raises.\n\n```python\n>>> find_ibans(\"Send to PK36 SCBL 0000 0011 2345 6702 today\")\n[IbanMatch(raw='PK36 SCBL 0000 0011 2345 6702', iban='PK36SCBL0000001123456702', formatted='PK36 SCBL 0000 0011 2345 6702', bank_code='SCBL', valid=True, start=8, end=37)]\n```",
+          "params": [
+            {
+              "name": "text",
+              "type": "Any",
+              "default": null,
+              "keywordOnly": false
+            }
+          ],
+          "returns": {
+            "type": "List[IbanMatch]"
+          }
         }
       ]
     },
@@ -2895,6 +2963,80 @@
           ],
           "returns": {
             "type": "Optional[str]"
+          }
+        },
+        {
+          "kind": "class",
+          "name": "PhoneMatch",
+          "signature": "@dataclass(frozen=True)\nclass PhoneMatch",
+          "doc": "A telephone number found by {@link find_phones}.",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "str",
+              "default": null,
+              "doc": "The text as written, e.g. `+92 300 1234567` or `(042) 3576-1234`."
+            },
+            {
+              "name": "type",
+              "type": "str",
+              "default": null,
+              "doc": "`mobile`, `landline`, `uan`, `toll-free` or `premium`."
+            },
+            {
+              "name": "formatted",
+              "type": "str",
+              "default": null,
+              "doc": "National format, as {@link analyze_number} gives it, e.g. `0300-1234567`."
+            },
+            {
+              "name": "e164",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "E.164 format, e.g. `+923001234567`; `None` for a UAN written without an area code."
+            },
+            {
+              "name": "area_code",
+              "type": "Optional[str]",
+              "default": null,
+              "doc": "Area code with trunk prefix (e.g. `042`) for landlines and UANs."
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text, in code points (a Python string index), so `text[match.start:match.end] == match.raw`."
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character, in code points."
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "find_phones",
+          "signature": "def find_phones(text: Any, *, types: Any = None) -> List[PhoneMatch]",
+          "doc": "Finds Pakistani telephone numbers in free text, such as a chat message,\na scam report or a support ticket: mobiles, landlines, UANs, toll-free and\npremium-rate numbers, as {@link analyze_number} recognises them.\n\nDigits are read in groups. Groups may be joined by spaces or tabs, or by\none mark (a hyphen or dash, a dot, a slash or a bracket) with spaces\naround it, so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`,\n`(042) 3576 1234` and `021.111.825.888` are found. A number may start\nwith `+`, `92`, `0092` or `0`. At each group the longest run of\nwhole groups that is a valid number is taken. A group is never split, and\na number touching a letter or another digit is skipped, so numbers inside\nan IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,\nUrdu or Arabic-Indic. A line break never joins groups.\n\nMobiles must be on a prefix PTA has allocated, as in\n{@link pakdatakit.validate_phone}; they are found with or without the\nleading `0` (`3001234567`). Landlines, toll-free, premium and UANs\nwith an area code must start with `0`, `92`, `0092` or `+92`, so\n`21 3456 7890` is not taken for a Karachi number. A UAN written without\nan area code (`111-825-888`) is found as it is. Any run of digits that\nhappens to form a valid number is found, so a list of amounts or codes\ncan match too.\n\n`types` limits the kinds of number found (default: all of `mobile`,\n`landline`, `uan`, `toll-free` and `premium`); a value that is not\na list or tuple means all.\n\n`start` and `end` are Python string indexes (code points); the npm\npackage counts UTF-16 code units, which differ only after a character\noutside the Basic Multilingual Plane, such as an emoji.\n\nReturns the matches in order, or `[]` (also for a value that is not a\nstring). Never raises.\n\n```python\n>>> [m.raw for m in find_phones(\"Call 0300-1234567 or (042) 3576 1234\")]\n['0300-1234567', '(042) 3576 1234']\n>>> find_phones(\"Call 0300-1234567\")[0]\nPhoneMatch(raw='0300-1234567', type='mobile', formatted='0300-1234567', e164='+923001234567', area_code=None, start=5, end=17)\n>>> find_phones(\"UAN 111-825-888\", types=[\"mobile\"])\n[]\n```",
+          "params": [
+            {
+              "name": "text",
+              "type": "Any",
+              "default": null,
+              "keywordOnly": false
+            },
+            {
+              "name": "types",
+              "type": "Any",
+              "default": "None",
+              "keywordOnly": true
+            }
+          ],
+          "returns": {
+            "type": "List[PhoneMatch]"
           }
         }
       ]
@@ -3453,6 +3595,89 @@
           ],
           "returns": {
             "type": "List[PostOffice]"
+          }
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "pakdatakit.privacy",
+      "import": "from pakdatakit.privacy import ...",
+      "source": "python/src/pakdatakit/privacy.py",
+      "doc": "Removing personal data (CNICs, phone numbers, IBANs, email addresses) from free text.",
+      "entries": [
+        {
+          "kind": "class",
+          "name": "RedactedText",
+          "signature": "@dataclass(frozen=True)\nclass RedactedText",
+          "doc": "Result of {@link redact_pii}.",
+          "fields": [
+            {
+              "name": "text",
+              "type": "str",
+              "default": null,
+              "doc": "The text with every item found replaced."
+            },
+            {
+              "name": "counts",
+              "type": "Dict[str, int]",
+              "default": null,
+              "doc": "How many items of each kind were replaced: `cnic`, `phone`, `iban` and `email`."
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "default": null,
+              "doc": "How many items were replaced in all."
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "function",
+          "name": "redact_pii",
+          "signature": "def redact_pii(\n    text: Any,\n    *,\n    types: Any = None,\n    style: Any = 'label',\n    labels: Any = None,\n    mask: Any = 'X',\n    across_lines: Any = False,\n) -> RedactedText",
+          "doc": "Removes personal data from free text in one pass: CNIC numbers (as\n{@link pakdatakit.find_cnics} finds them), Pakistani phone numbers of\nevery kind ({@link pakdatakit.find_phones}), IBANs, valid or not\n({@link pakdatakit.find_ibans}), and email addresses. Use it on logs,\nerror reports, analytics events and support tickets before they are\nstored or sent anywhere.\n\nEach item is replaced with a label (`[CNIC]`, `[phone]`, `[IBAN]`,\n`[email]`), or with `style=\"mask\"` its letters and digits become\n`X` and its separators stay (an IBAN keeps its leading `PK`). Where\ntwo items overlap, an email wins over an IBAN, an IBAN over a CNIC, and a\nCNIC over a phone number. The rest of the text is unchanged.\n\nIt finds what the finders find, and no more: names, addresses and\nnumbers that are not in these forms stay. It is a safety net, not a\nguarantee.\n\nOptions:\n\n- `types`: which kinds to remove, any of `cnic`, `phone`, `iban`\n  and `email` (default: all; a value that is not a list or tuple means\n  all).\n- `style`: `\"label\"` (default) or `\"mask\"`; any other value means\n  `\"label\"`.\n- `labels`: a dict of the labels to change, e.g. `{\"phone\": \"<tel>\"}`;\n  values that are not strings are ignored.\n- `mask`: what each letter or digit becomes with `style=\"mask\"`\n  (default `\"X\"`; a value that is not a string means `\"X\"`).\n- `across_lines`: also find CNICs written across single line breaks, as\n  in {@link pakdatakit.find_cnics}. Only `True` turns it on.\n\nReturns the redacted text and how many items of each kind were removed.\nA value that is not a string gives an empty text and zero counts. Never\nraises.\n\n```python\n>>> redact_pii(\"CNIC 35202-1234567-1, call 0300-1234567, a@b.pk\")\nRedactedText(text='CNIC [CNIC], call [phone], [email]', counts={'cnic': 1, 'phone': 1, 'iban': 0, 'email': 1}, count=3)\n>>> redact_pii(\"0300-1234567\", style=\"mask\").text\n'XXXX-XXXXXXX'\n```",
+          "params": [
+            {
+              "name": "text",
+              "type": "Any",
+              "default": null,
+              "keywordOnly": false
+            },
+            {
+              "name": "types",
+              "type": "Any",
+              "default": "None",
+              "keywordOnly": true
+            },
+            {
+              "name": "style",
+              "type": "Any",
+              "default": "'label'",
+              "keywordOnly": true
+            },
+            {
+              "name": "labels",
+              "type": "Any",
+              "default": "None",
+              "keywordOnly": true
+            },
+            {
+              "name": "mask",
+              "type": "Any",
+              "default": "'X'",
+              "keywordOnly": true
+            },
+            {
+              "name": "across_lines",
+              "type": "Any",
+              "default": "False",
+              "keywordOnly": true
+            }
+          ],
+          "returns": {
+            "type": "RedactedText"
           }
         }
       ]

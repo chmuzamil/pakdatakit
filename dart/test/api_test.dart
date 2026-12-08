@@ -7,6 +7,7 @@ import 'package:pakdatakit/fbr_invoice.dart' as fbr;
 import 'package:pakdatakit/incometax.dart' as incometax;
 import 'package:pakdatakit/pakdatakit.dart';
 import 'package:pakdatakit/phone.dart' as phone;
+import 'package:pakdatakit/privacy.dart' as privacy;
 import 'package:pakdatakit/salestax.dart' as salestax;
 import 'package:test/test.dart';
 
@@ -162,6 +163,34 @@ void main() {
       expect(PhoneRiskFlag.notMobile.value, 'not-mobile');
     });
 
+    test('phones, IBANs and personal data in free text', () {
+      final phones = findPhones('Call 0300-1234567 or (042) 3576 1234');
+      expect(phones.map((m) => m.raw), ['0300-1234567', '(042) 3576 1234']);
+      expect(phones[1].type, NumberType.landline);
+      expect(phones[1].areaCode, '042');
+      expect(
+          findPhones('UAN 111-825-888', types: [NumberType.mobile]), isEmpty);
+      final iban = findIBANs('Send to pk36 scbl 0000 0011 2345 6702 today');
+      expect(iban.single.iban, 'PK36SCBL0000001123456702');
+      expect(iban.single.valid, isTrue);
+      expect(iban.single.start, 8);
+      final redacted =
+          privacy.redactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk');
+      expect(redacted.text, 'CNIC [CNIC], call [phone], [email]');
+      expect(redacted.counts[PIIType.iban], 0);
+      expect(redacted.count, 3);
+      expect(redacted.toJson()['counts'],
+          {'cnic': 1, 'phone': 1, 'iban': 0, 'email': 1});
+      expect(redactPII('0300-1234567', style: RedactStyle.mask).text,
+          'XXXX-XXXXXXX');
+      expect(redacted,
+          redactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk'));
+      expect(
+          redacted.hashCode,
+          redactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk')
+              .hashCode);
+    });
+
     test('quality functions never throw', () {
       final hostile = [
         '',
@@ -177,6 +206,10 @@ void main() {
       for (final input in hostile) {
         expect(() => scoreAddress(input), returnsNormally);
         expect(() => phoneRiskSignals(input), returnsNormally);
+        expect(() => findPhones(input), returnsNormally);
+        expect(() => findIBANs(input), returnsNormally);
+        expect(
+            () => redactPII(input, style: RedactStyle.mask), returnsNormally);
         expect(scoreAddress(input).score, inInclusiveRange(0, 100));
       }
     });

@@ -9,7 +9,7 @@ port replays them and fails on any difference.
 
 <!-- vectors:count -->
 
-42,943 vectors in 31 files:
+43,071 vectors in 32 files:
 
 - `address.json`: 870
 - `bills.json`: 354
@@ -17,21 +17,22 @@ port replays them and fails on any difference.
 - `courier.json`: 1,670
 - `data-info.json`: 24
 - `data-version.json`: 1
-- `docs-examples.json`: 159
+- `docs-examples.json`: 163
 - `fbr-invoice.json`: 190
 - `format.json`: 1,288
 - `geo.json`: 4,583
 - `hijri.json`: 2,222
 - `holidays.json`: 214
-- `iban.json`: 807
+- `iban.json`: 830
 - `incometax.json`: 1,469
 - `input.json`: 1,302
 - `networks.json`: 242
-- `numbers.json`: 2,549
+- `numbers.json`: 2,605
 - `passport.json`: 35
 - `phone.json`: 726
 - `population.json`: 1,960
 - `postal.json`: 5,145
+- `privacy.json`: 45
 - `quality.json`: 1,130
 - `raast.json`: 1,369
 - `salestax.json`: 1,986

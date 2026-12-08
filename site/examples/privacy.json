@@ -1,0 +1,86 @@
+{
+  "module": "privacy",
+  "title": "Redact personal data",
+  "examples": [
+    {
+      "id": "labels",
+      "title": "Remove CNIC, phone, IBAN and email",
+      "fn": "redactPII",
+      "args": [
+        "CNIC 35202-1234567-1, call 0300-1234567, mail ali.k@example.com, IBAN PK36 SCBL 0000 0011 2345 6702"
+      ],
+      "expected": {
+        "text": "CNIC [CNIC], call [phone], mail [email], IBAN [IBAN]",
+        "counts": {
+          "cnic": 1,
+          "phone": 1,
+          "iban": 1,
+          "email": 1
+        },
+        "count": 4
+      }
+    },
+    {
+      "id": "mask",
+      "title": "Keep the shape, mask the digits",
+      "fn": "redactPII",
+      "args": ["Call 0300-1234567"],
+      "kwargs": {
+        "style": "mask"
+      },
+      "expected": {
+        "text": "Call XXXX-XXXXXXX",
+        "counts": {
+          "cnic": 0,
+          "phone": 1,
+          "iban": 0,
+          "email": 0
+        },
+        "count": 1
+      }
+    },
+    {
+      "id": "phones",
+      "title": "Find phone numbers in a message",
+      "fn": "findPhones",
+      "args": ["Call 0300-1234567 or (042) 3576 1234"],
+      "expected": [
+        {
+          "raw": "0300-1234567",
+          "type": "mobile",
+          "formatted": "0300-1234567",
+          "e164": "+923001234567",
+          "areaCode": null,
+          "start": 5,
+          "end": 17
+        },
+        {
+          "raw": "(042) 3576 1234",
+          "type": "landline",
+          "formatted": "042-35761234",
+          "e164": "+924235761234",
+          "areaCode": "042",
+          "start": 21,
+          "end": 36
+        }
+      ]
+    },
+    {
+      "id": "ibans",
+      "title": "Find IBANs, valid or not",
+      "fn": "findIBANs",
+      "args": ["Send to pk36 scbl 0000 0011 2345 6702 today"],
+      "expected": [
+        {
+          "raw": "pk36 scbl 0000 0011 2345 6702",
+          "iban": "PK36SCBL0000001123456702",
+          "formatted": "PK36 SCBL 0000 0011 2345 6702",
+          "bankCode": "SCBL",
+          "valid": true,
+          "start": 8,
+          "end": 37
+        }
+      ]
+    }
+  ]
+}

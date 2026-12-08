@@ -267,3 +267,200 @@ String? getAreaCode(String city) {
   }
   return null;
 }
+
+/// One digit: ASCII, Arabic-Indic or Urdu.
+const String _phoneDigit = r'[0-9٠-٩۰-۹]';
+
+/// What may join two digit groups of one number: spaces, or one mark (a
+/// dash, dot, slash or bracket), or `)` then a mark.
+const String _phoneJoin = r'(?:[ \t]+|[ \t]*[-./()‐-―][ \t]*|'
+    r'[ \t]*\)[ \t]*[-./‐-―][ \t]*)';
+
+/// A run of digit groups, with an optional leading `+` or `(`.
+final RegExp _phoneRun = RegExp(
+  r'(?:\+[ \t]*\(?[ \t]*|\([ \t]*)?'
+  '$_phoneDigit+(?:$_phoneJoin$_phoneDigit+)*',
+);
+final RegExp _phoneGroup = RegExp('$_phoneDigit+');
+
+/// A letter or digit right before or after a number means it is part of a
+/// longer token.
+final RegExp _wordChar = RegExp(r'[A-Za-z0-9٠-٩۰-۹]');
+final RegExp _leadingOpen = RegExp(r'^[+( \t]+');
+
+/// The most digits any Pakistani number can have, written `0092` + 12.
+const int _maxPhoneDigits = 16;
+
+/// Every number type [findPhones] finds by default.
+const List<NumberType> _allNumberTypes = [
+  NumberType.mobile,
+  NumberType.landline,
+  NumberType.uan,
+  NumberType.tollFree,
+  NumberType.premium,
+];
+
+/// A telephone number that [findPhones] found in free text.
+class PhoneMatch {
+  /// Creates a phone match.
+  const PhoneMatch({
+    required this.raw,
+    required this.type,
+    required this.formatted,
+    required this.e164,
+    required this.areaCode,
+    required this.start,
+    required this.end,
+  });
+
+  /// The text as written, e.g. `+92 300 1234567` or `(042) 3576-1234`.
+  final String raw;
+
+  /// Mobile, landline, UAN, toll-free or premium rate.
+  final NumberType type;
+
+  /// National format, as [analyzeNumber] gives it, e.g. `0300-1234567`.
+  final String formatted;
+
+  /// E.164 format, e.g. `+923001234567`. `null` for a UAN written without an
+  /// area code.
+  final String? e164;
+
+  /// Area code with trunk prefix (e.g. `042`) for landlines and UANs.
+  final String? areaCode;
+
+  /// Offset of the first character in the text (UTF-16 code units, the
+  /// index `String.substring` takes).
+  final int start;
+
+  /// Offset just after the last character (UTF-16 code units), so
+  /// `text.substring(start, end) == raw`.
+  final int end;
+
+  /// JSON form, with the same keys as the npm package.
+  Map<String, Object?> toJson() => {
+        'raw': raw,
+        'type': type.value,
+        'formatted': formatted,
+        'e164': e164,
+        'areaCode': areaCode,
+        'start': start,
+        'end': end,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PhoneMatch &&
+      other.raw == raw &&
+      other.type == type &&
+      other.formatted == formatted &&
+      other.e164 == e164 &&
+      other.areaCode == areaCode &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode =>
+      Object.hash(raw, type, formatted, e164, areaCode, start, end);
+
+  @override
+  String toString() => 'PhoneMatch${toJson()}';
+}
+
+/// Finds Pakistani telephone numbers in free text, such as a chat message, a
+/// scam report or a support ticket: mobiles, landlines, UANs, toll-free and
+/// premium-rate numbers, as [analyzeNumber] recognises them.
+///
+/// Digits are read in groups. Groups may be joined by spaces or tabs, or by
+/// one mark (a hyphen or dash, a dot, a slash or a bracket) with spaces
+/// around it, so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`,
+/// `(042) 3576 1234` and `021.111.825.888` are found. A number may start
+/// with `+`, `92`, `0092` or `0`. At each group the longest run of whole
+/// groups that is a valid number is taken. A group is never split, and a
+/// number touching a letter or another digit is skipped, so numbers inside
+/// an IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,
+/// Urdu or Arabic-Indic. A line break never joins groups.
+///
+/// Mobiles must be on a prefix PTA has allocated, as in `validatePhone`;
+/// they are found with or without the leading `0` (`3001234567`). Landlines,
+/// toll-free, premium and UANs with an area code must start with `0`, `92`,
+/// `0092` or `+92`, so `21 3456 7890` is not taken for a Karachi number. A
+/// UAN written without an area code (`111-825-888`) is found as it is.
+/// Any run of digits that happens to form a valid number is found, so a list
+/// of amounts or codes can match too.
+///
+/// [types] limits which kinds of number are found. Default: all of
+/// [NumberType.mobile], [NumberType.landline], [NumberType.uan],
+/// [NumberType.tollFree] and [NumberType.premium].
+///
+/// Offsets are UTF-16 code units, so `text.substring(m.start, m.end)` is
+/// `m.raw`.
+///
+/// ```dart
+/// findPhones('Call 0300-1234567 or (042) 3576 1234');
+/// // [PhoneMatch(raw: 0300-1234567, type: mobile, formatted: 0300-1234567,
+/// //   e164: +923001234567, areaCode: null, start: 5, end: 17),
+/// //  PhoneMatch(raw: (042) 3576 1234, type: landline,
+/// //   formatted: 042-35761234, e164: +924235761234, areaCode: 042,
+/// //   start: 21, end: 36)]
+/// findPhones('UAN 111-825-888', types: [NumberType.mobile]); // []
+/// ```
+///
+/// Returns the matches in order, or an empty list. Never throws.
+List<PhoneMatch> findPhones(String text, {Iterable<NumberType>? types}) {
+  final wanted = Set<NumberType>.of(types ?? _allNumberTypes);
+  final matches = <PhoneMatch>[];
+  for (final run in _phoneRun.allMatches(text)) {
+    final runStart = run.start;
+    final groups = [
+      for (final g in _phoneGroup.allMatches(run[0]!))
+        (start: runStart + g.start, end: runStart + g.end),
+    ];
+    for (var i = 0; i < groups.length; i++) {
+      final first = groups[i];
+      // The leading `+` or `(` belongs to the first group only.
+      final start = i == 0 ? runStart : first.start;
+      if (start > 0 && _wordChar.hasMatch(text[start - 1])) continue;
+      var digits = 0;
+      var last = i;
+      while (last < groups.length) {
+        digits += groups[last].end - groups[last].start;
+        if (digits > _maxPhoneDigits) break;
+        last++;
+      }
+      for (var j = last - 1; j >= i; j--) {
+        final end = groups[j].end;
+        if (end < text.length && _wordChar.hasMatch(text[end])) continue;
+        var from = start;
+        // A `(` before the number with no `)` inside it is just text around
+        // it.
+        if (from < first.start &&
+            !text.substring(first.start, end).contains(')') &&
+            text.substring(from, first.start).contains('(')) {
+          from = first.start;
+        }
+        final raw = text.substring(from, end);
+        final info = analyzeNumber(raw);
+        if (info == null || !wanted.contains(info.type)) continue;
+        // Landlines and service numbers need their trunk 0 or country code;
+        // a mobile or a bare 111 UAN is recognisable without one.
+        if (info.type != NumberType.mobile && info.e164 != null) {
+          final lead = toAsciiDigits(raw).replaceFirst(_leadingOpen, '');
+          if (!lead.startsWith('0') && !lead.startsWith('92')) continue;
+        }
+        matches.add(PhoneMatch(
+          raw: raw,
+          type: info.type,
+          formatted: info.formatted,
+          e164: info.e164,
+          areaCode: info.areaCode,
+          start: from,
+          end: end,
+        ));
+        i = j;
+        break;
+      }
+    }
+  }
+  return matches;
+}

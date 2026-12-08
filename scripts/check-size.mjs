@@ -152,6 +152,24 @@ const CASES = [
     allowed: ['area codes'],
   },
   {
+    name: "findPhones from 'pakdatakit/numbers'",
+    code: "import { findPhones } from 'pakdatakit/numbers'; console.log(findPhones('call 0300-1234567'));",
+    limit: 4 * 1024,
+    allowed: ['area codes'],
+  },
+  {
+    name: "findIBANs from 'pakdatakit/iban'",
+    code: "import { findIBANs } from 'pakdatakit/iban'; console.log(findIBANs('PK36SCBL0000001123456702'));",
+    limit: 2 * 1024,
+    allowed: [],
+  },
+  {
+    name: "redactPII from 'pakdatakit/privacy'",
+    code: "import { redactPII } from 'pakdatakit/privacy'; console.log(redactPII('call 0300-1234567'));",
+    limit: 8 * 1024,
+    allowed: ['area codes'],
+  },
+  {
     name: "phoneRiskSignals from 'pakdatakit/quality'",
     code: "import { phoneRiskSignals } from 'pakdatakit/quality'; console.log(phoneRiskSignals('03001234567'));",
     limit: 4 * 1024,

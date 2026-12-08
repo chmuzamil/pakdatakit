@@ -2272,6 +2272,24 @@
                 "type": "AccountToIbanResult",
                 "doc": "The IBAN, or the reason it can't be worked out"
               }
+            },
+            {
+              "kind": "method",
+              "name": "findAll",
+              "signature": "public static function findAll(mixed $text): array",
+              "doc": "Finds Pakistani IBANs in free text, such as a chat message, a payment\nscreenshot's text or a support ticket.\n\nAn IBAN is `PK`, two digits, four letters and 16 letters or digits, in\nany case. It may be written unbroken or with spaces (or a hyphen)\nbetween any characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must\nnot touch another letter or digit at either end. Each match says\nwhether its checksum is `valid`; an IBAN with a typo is still returned,\nbecause it is still someone's account (useful when masking text).\nFilter on `valid` to keep only IBANs that pass validate(). A line break\nnever joins characters.\n\nOffsets are in code points, so `mb_substr($text, $m->start, $m->end -\n$m->start)` is `$m->raw`. Invalid UTF-8 bytes are first replaced as\n`mb_scrub()` does.\n\n```php\nIban::findAll('Send to PK36 SCBL 0000 0011 2345 6702 today');\n// [IbanMatch(raw: 'PK36 SCBL 0000 0011 2345 6702', iban: 'PK36SCBL0000001123456702',\n//   formatted: 'PK36 SCBL 0000 0011 2345 6702', bankCode: 'SCBL',\n//   valid: true, start: 8, end: 37)]\n```",
+              "params": [
+                {
+                  "name": "$text",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": "Any text"
+                }
+              ],
+              "returns": {
+                "type": "list<IbanMatch>",
+                "doc": "The matches in order, or `[]` (also for a value that is not a string). Never throws."
+              }
             }
           ],
           "source": "php/src/Iban.php"
@@ -2471,6 +2489,72 @@
           ],
           "methods": [],
           "source": "php/src/AccountToIbanResult.php"
+        },
+        {
+          "kind": "class",
+          "name": "IbanMatch",
+          "signature": "final readonly class IbanMatch",
+          "doc": "A Pakistani IBAN found in free text by Iban::findAll().",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "string",
+              "default": null,
+              "doc": "The text as written, e.g. `pk36 scbl 0000 0011 2345 6702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "iban",
+              "type": "string",
+              "default": null,
+              "doc": "The 24 characters, upper case, no spaces: `PK36SCBL0000001123456702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "formatted",
+              "type": "string",
+              "default": null,
+              "doc": "In groups of four: `PK36 SCBL 0000 0011 2345 6702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bankCode",
+              "type": "string",
+              "default": null,
+              "doc": "The four-letter bank code, e.g. `SCBL`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "valid",
+              "type": "bool",
+              "default": null,
+              "doc": "Whether the check digits are right (ISO 13616 mod-97), as in Iban::validate().",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text, in code points (use with `mb_substr`).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character, in code points.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [],
+          "source": "php/src/IbanMatch.php"
         }
       ]
     },
@@ -2977,6 +3061,485 @@
       ]
     },
     {
+      "id": "laravel",
+      "name": "PakDataKit\\Laravel\\Casts",
+      "import": "use PakDataKit\\Laravel\\Casts\\CnicCast;\nuse PakDataKit\\Laravel\\Casts\\IbanCast;\nuse PakDataKit\\Laravel\\Casts\\PhoneCast;\n// ...",
+      "source": "php/src",
+      "doc": "",
+      "entries": [
+        {
+          "kind": "class",
+          "name": "Casts\\CnicCast",
+          "signature": "final class CnicCast implements CastsAttributes",
+          "doc": "Eloquent cast for a CNIC. Stores the 13 digits; reads back as `35202-1234567-1`.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "get",
+              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Reads the stored CNIC back as `35202-1234567-1`. A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "set",
+              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Stores a CNIC as its 13 digits. A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            }
+          ],
+          "source": "php/src/Laravel/Casts/CnicCast.php"
+        },
+        {
+          "kind": "class",
+          "name": "Casts\\IbanCast",
+          "signature": "final class IbanCast implements CastsAttributes",
+          "doc": "Eloquent cast for a Pakistani IBAN. Stores and reads the IBAN in uppercase without spaces.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "get",
+              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Reads the stored IBAN back in uppercase without spaces. A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "set",
+              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Stores an IBAN in uppercase without spaces. A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            }
+          ],
+          "source": "php/src/Laravel/Casts/IbanCast.php"
+        },
+        {
+          "kind": "class",
+          "name": "Casts\\PhoneCast",
+          "signature": "final class PhoneCast implements CastsAttributes",
+          "doc": "Eloquent cast for a Pakistani mobile number. Stores and reads E.164, e.g. `+923001234567`.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "get",
+              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Reads the stored mobile number back in E.164 (`+923001234567`). A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "set",
+              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
+              "doc": "Stores a mobile number in E.164 (`+923001234567`). A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
+              "params": [
+                {
+                  "name": "$model",
+                  "type": "Model",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$key",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$attributes",
+                  "type": "array",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "?string",
+                "doc": ""
+              }
+            }
+          ],
+          "source": "php/src/Laravel/Casts/PhoneCast.php"
+        },
+        {
+          "kind": "class",
+          "name": "PakDataKitServiceProvider",
+          "signature": "final class PakDataKitServiceProvider extends ServiceProvider",
+          "doc": "Registers the `pk_*` validation rules and their messages. Laravel\ndiscovers this provider automatically.",
+          "fields": [
+            {
+              "name": "RULES",
+              "type": null,
+              "default": null,
+              "doc": "Rule name to the PakDataKit check behind it. Each check gets the value\nand the rule's parameters (`pk_landline:services` gives `['services']`).",
+              "static": true,
+              "readonly": true,
+              "const": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "isLandline",
+              "signature": "public static function isLandline(string $value, array $parameters = []): bool",
+              "doc": "Passes for a landline number (Numbers::validateLandline()). With the\n`services` parameter (`pk_landline:services`) it also accepts UAN,\ntoll-free and premium-rate numbers.",
+              "params": [
+                {
+                  "name": "$value",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$parameters",
+                  "type": "array",
+                  "default": "[]",
+                  "doc": "The rule's parameters"
+                }
+              ],
+              "returns": {
+                "type": "bool",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isCodPhone",
+              "signature": "public static function isCodPhone(string $value): bool",
+              "doc": "Passes when Quality::phoneRiskSignals() finds nothing: a mobile number a courier can call.",
+              "params": [
+                {
+                  "name": "$value",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "bool",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "isAmount",
+              "signature": "public static function isAmount(string $value): bool",
+              "doc": "Passes when Currency::parseAmount() reads one rupee amount (`150,000`, `1.5 lakh`).",
+              "params": [
+                {
+                  "name": "$value",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": {
+                "type": "bool",
+                "doc": ""
+              }
+            },
+            {
+              "kind": "method",
+              "name": "boot",
+              "signature": "public function boot(): void",
+              "doc": "Registers the rules in {@link self::RULES} with Laravel's validator,\nloads this package's translated messages (namespace `pakdatakit`) and\nmakes them publishable with the `pakdatakit-lang` tag. An application's\nown `validation.pk_*` line takes precedence over the package's message.",
+              "params": [],
+              "returns": null
+            }
+          ],
+          "source": "php/src/Laravel/PakDataKitServiceProvider.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Amount",
+          "signature": "final class Amount extends PakRule",
+          "doc": "Validates a rupee amount as people type it (`150,000`, `Rs. 1,50,000/-`,\n`1.5 lakh`): Currency::parseAmount() must read it. The same check as the\n`pk_amount` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Amount.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Cnic",
+          "signature": "final class Cnic extends PakRule",
+          "doc": "Validates a CNIC. The same check as the `pk_cnic` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Cnic.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\CodPhone",
+          "signature": "final class CodPhone extends PakRule",
+          "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber with no Quality::phoneRiskSignals() flags. The same check as the\n`pk_cod_phone` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/CodPhone.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\ElectricityRef",
+          "signature": "final class ElectricityRef extends PakRule",
+          "doc": "Validates an electricity bill reference number, customer ID or K-Electric account number. The same check as the\n`pk_electricity_ref` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/ElectricityRef.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Iban",
+          "signature": "final class Iban extends PakRule",
+          "doc": "Validates a Pakistani IBAN. The same check as the `pk_iban` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Iban.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Landline",
+          "signature": "final class Landline extends PakRule",
+          "doc": "Validates a Pakistani landline number. The same check as the `pk_landline`\nrule; `new Landline(services: true)` is `pk_landline:services`.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Landline.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Ntn",
+          "signature": "final class Ntn extends PakRule",
+          "doc": "Validates the format of a National Tax Number. The same check as the `pk_ntn` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Ntn.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\PakRule",
+          "signature": "abstract class PakRule implements ValidationRule",
+          "doc": "Base class of the PakDataKit rule objects. Values that are not strings\nfail. As with Laravel's own rules, empty values are skipped unless the\nfield is `required`.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "validate",
+              "signature": "public function validate(string $attribute, mixed $value, Closure $fail): void",
+              "doc": "Runs the check: calls `$fail` with this rule's translated message when\nthe value is not a string or does not pass.",
+              "params": [
+                {
+                  "name": "$attribute",
+                  "type": "string",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$value",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": ""
+                },
+                {
+                  "name": "$fail",
+                  "type": "Closure",
+                  "default": null,
+                  "doc": ""
+                }
+              ],
+              "returns": null
+            }
+          ],
+          "source": "php/src/Laravel/Rules/PakRule.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Passport",
+          "signature": "final class Passport extends PakRule",
+          "doc": "Validates the format of a Pakistani passport number. The same check as the `pk_passport` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Passport.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Phone",
+          "signature": "final class Phone extends PakRule",
+          "doc": "Validates a Pakistani mobile number. The same check as the `pk_phone` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Phone.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\Strn",
+          "signature": "final class Strn extends PakRule",
+          "doc": "Validates the format of a Sales Tax Registration Number. The same check as the `pk_strn` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/Strn.php"
+        },
+        {
+          "kind": "class",
+          "name": "Rules\\VehiclePlate",
+          "signature": "final class VehiclePlate extends PakRule",
+          "doc": "Validates the format of a vehicle registration number. The same check as the `pk_vehicle_plate` rule.",
+          "fields": [],
+          "methods": [],
+          "source": "php/src/Laravel/Rules/VehiclePlate.php"
+        }
+      ]
+    },
+    {
       "id": "networks",
       "name": "PakDataKit",
       "import": "use PakDataKit\\Networks;",
@@ -3026,7 +3589,7 @@
     {
       "id": "numbers",
       "name": "PakDataKit",
-      "import": "use PakDataKit\\NumberInfo;\nuse PakDataKit\\Numbers;",
+      "import": "use PakDataKit\\NumberInfo;\nuse PakDataKit\\Numbers;\nuse PakDataKit\\PhoneMatch;",
       "source": "php/src",
       "doc": "",
       "entries": [
@@ -3164,9 +3727,99 @@
                 "type": "?string",
                 "doc": ""
               }
+            },
+            {
+              "kind": "method",
+              "name": "findAll",
+              "signature": "public static function findAll(mixed $text, mixed $types = null): array",
+              "doc": "Finds Pakistani telephone numbers in free text, such as a chat message,\na scam report or a support ticket: mobiles, landlines, UANs, toll-free\nand premium-rate numbers, as analyze() recognises them.\n\nDigits are read in groups. Groups may be joined by spaces or tabs, or\nby one mark (a hyphen or dash, a dot, a slash or a bracket) with spaces\naround it, so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`,\n`(042) 3576 1234` and `021.111.825.888` are found. A number may start\nwith `+`, `92`, `0092` or `0`. At each group the longest run of whole\ngroups that is a valid number is taken. A group is never split, and a\nnumber touching a letter or another digit is skipped, so numbers inside\nan IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,\nUrdu or Arabic-Indic. A line break never joins groups.\n\nMobiles must be on a prefix PTA has allocated, as in Phone::validate();\nthey are found with or without the leading `0` (`3001234567`).\nLandlines, toll-free, premium and UANs with an area code must start\nwith `0`, `92`, `0092` or `+92`, so `21 3456 7890` is not taken for a\nKarachi number. A UAN written without an area code (`111-825-888`) is\nfound as it is. Any run of digits that happens to form a valid number\nis found, so a list of amounts or codes can match too.\n\nOffsets are in code points, so `mb_substr($text, $m->start, $m->end -\n$m->start)` is `$m->raw`. Invalid UTF-8 bytes are first replaced as\n`mb_scrub()` does.\n\n```php\nNumbers::findAll('Call 0300-1234567 or (042) 3576 1234');\n// [PhoneMatch(raw: '0300-1234567', type: 'mobile', formatted: '0300-1234567',\n//   e164: '+923001234567', areaCode: null, start: 5, end: 17),\n//  PhoneMatch(raw: '(042) 3576 1234', type: 'landline', formatted: '042-35761234',\n//   e164: '+924235761234', areaCode: '042', start: 21, end: 36)]\nNumbers::findAll('UAN 111-825-888', types: ['mobile']); // []\n```",
+              "params": [
+                {
+                  "name": "$text",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": "Any text"
+                },
+                {
+                  "name": "$types",
+                  "type": "mixed",
+                  "default": "null",
+                  "doc": "Which kinds of number to find: a list of `mobile`, `landline`, `uan`, `toll-free` and `premium`. Anything that is not an array means all of them."
+                }
+              ],
+              "returns": {
+                "type": "list<PhoneMatch>",
+                "doc": "The matches in order, or `[]` (also for a value that is not a string). Never throws."
+              }
             }
           ],
           "source": "php/src/Numbers.php"
+        },
+        {
+          "kind": "class",
+          "name": "PhoneMatch",
+          "signature": "final readonly class PhoneMatch",
+          "doc": "A telephone number found in free text by Numbers::findAll().",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "string",
+              "default": null,
+              "doc": "The text as written, e.g. `+92 300 1234567` or `(042) 3576-1234`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "default": null,
+              "doc": "`mobile`, `landline`, `uan`, `toll-free` or `premium`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "formatted",
+              "type": "string",
+              "default": null,
+              "doc": "National format, as Numbers::analyze() gives it, e.g. `0300-1234567`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "e164",
+              "type": "?string",
+              "default": null,
+              "doc": "E.164 format, e.g. `+923001234567`; null for a UAN written without an area code.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "areaCode",
+              "type": "?string",
+              "default": null,
+              "doc": "Area code with trunk prefix (e.g. `042`) for landlines and UANs.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text, in code points (use with `mb_substr`).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character, in code points.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [],
+          "source": "php/src/PhoneMatch.php"
         }
       ]
     },
@@ -3763,6 +4416,107 @@
             }
           ],
           "source": "php/src/Postal.php"
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "PakDataKit",
+      "import": "use PakDataKit\\RedactedText;\nuse PakDataKit\\Privacy;",
+      "source": "php/src",
+      "doc": "",
+      "entries": [
+        {
+          "kind": "class",
+          "name": "RedactedText",
+          "signature": "final readonly class RedactedText",
+          "doc": "Result of Privacy::redactPII(): the text with personal data removed.",
+          "fields": [
+            {
+              "name": "text",
+              "type": "string",
+              "default": null,
+              "doc": "The text with every item found replaced.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "counts",
+              "type": "array",
+              "default": null,
+              "doc": "",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "default": null,
+              "doc": "How many items were replaced in all.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [],
+          "source": "php/src/RedactedText.php"
+        },
+        {
+          "kind": "class",
+          "name": "Privacy",
+          "signature": "final class Privacy",
+          "doc": "Removing personal data (CNICs, phone numbers, IBANs, email addresses) from\nfree text.",
+          "fields": [],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "redactPII",
+              "signature": "public static function redactPII(\n    mixed $text,\n    mixed $types = null,\n    mixed $style = 'label',\n    mixed $labels = null,\n    mixed $mask = 'X',\n    bool $acrossLines = false,\n): RedactedText",
+              "doc": "Removes personal data from free text in one pass: CNIC numbers (as\nCnic::findAll() finds them), Pakistani phone numbers of every kind\n(Numbers::findAll()), IBANs, valid or not (Iban::findAll()), and email\naddresses. Use it on logs, error reports, analytics events and support\ntickets before they are stored or sent anywhere.\n\nEach item is replaced with a label (`[CNIC]`, `[phone]`, `[IBAN]`,\n`[email]`), or with `style: 'mask'` its letters and digits become `X`\nand its separators stay. Where two items overlap, an email wins over an\nIBAN, an IBAN over a CNIC, and a CNIC over a phone number. The rest of\nthe text is unchanged (invalid UTF-8 bytes are replaced as\n`mb_scrub()` does).\n\nIt finds what the finders find, and no more: names, addresses and\nnumbers that are not in these forms stay. It is a safety net, not a\nguarantee.\n\n```php\nPrivacy::redactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk');\n// RedactedText(text: 'CNIC [CNIC], call [phone], [email]',\n//   counts: ['cnic' => 1, 'phone' => 1, 'iban' => 0, 'email' => 1], count: 3)\nPrivacy::redactPII('0300-1234567', style: 'mask')->text; // 'XXXX-XXXXXXX'\nPrivacy::redactPII('a@b.pk 0300-1234567', types: ['phone'])->text; // 'a@b.pk [phone]'\n```",
+              "params": [
+                {
+                  "name": "$text",
+                  "type": "mixed",
+                  "default": null,
+                  "doc": "Any text"
+                },
+                {
+                  "name": "$types",
+                  "type": "mixed",
+                  "default": "null",
+                  "doc": "Which kinds to remove: a list of `cnic`, `phone`, `iban` and `email`. Anything that is not an array means all of them."
+                },
+                {
+                  "name": "$style",
+                  "type": "mixed",
+                  "default": "'label'",
+                  "doc": "`'label'` (default) replaces each item with a label such as `[phone]`. `'mask'` keeps the item's shape and replaces each letter and digit with `$mask` (an IBAN keeps its leading `PK`). Anything else means `'label'`."
+                },
+                {
+                  "name": "$labels",
+                  "type": "mixed",
+                  "default": "null",
+                  "doc": "The labels for `style: 'label'`, by kind, e.g. `['cnic' => '<id>']`. Defaults: `[CNIC]`, `[phone]`, `[IBAN]` and `[email]`. Give only the ones to change; values that are not strings are ignored."
+                },
+                {
+                  "name": "$mask",
+                  "type": "mixed",
+                  "default": "'X'",
+                  "doc": "What each letter or digit becomes with `style: 'mask'`; anything that is not a string means `'X'`"
+                },
+                {
+                  "name": "$acrossLines",
+                  "type": "bool",
+                  "default": "false",
+                  "doc": "Also find CNICs written across single line breaks, as in Cnic::findAll(). Default false."
+                }
+              ],
+              "returns": {
+                "type": "RedactedText",
+                "doc": "The redacted text and how many items of each kind were removed. A value that is not a string gives an empty text and zero counts. Never throws."
+              }
+            }
+          ],
+          "source": "php/src/Privacy.php"
         }
       ]
     },
@@ -5978,485 +6732,6 @@
             }
           ],
           "source": "php/src/Zakat.php"
-        }
-      ]
-    },
-    {
-      "id": "laravel",
-      "name": "PakDataKit\\Laravel\\Casts",
-      "import": "use PakDataKit\\Laravel\\Casts\\CnicCast;\nuse PakDataKit\\Laravel\\Casts\\IbanCast;\nuse PakDataKit\\Laravel\\Casts\\PhoneCast;\n// ...",
-      "source": "php/src",
-      "doc": "",
-      "entries": [
-        {
-          "kind": "class",
-          "name": "Casts\\CnicCast",
-          "signature": "final class CnicCast implements CastsAttributes",
-          "doc": "Eloquent cast for a CNIC. Stores the 13 digits; reads back as `35202-1234567-1`.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "get",
-              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Reads the stored CNIC back as `35202-1234567-1`. A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "set",
-              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Stores a CNIC as its 13 digits. A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            }
-          ],
-          "source": "php/src/Laravel/Casts/CnicCast.php"
-        },
-        {
-          "kind": "class",
-          "name": "Casts\\IbanCast",
-          "signature": "final class IbanCast implements CastsAttributes",
-          "doc": "Eloquent cast for a Pakistani IBAN. Stores and reads the IBAN in uppercase without spaces.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "get",
-              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Reads the stored IBAN back in uppercase without spaces. A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "set",
-              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Stores an IBAN in uppercase without spaces. A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            }
-          ],
-          "source": "php/src/Laravel/Casts/IbanCast.php"
-        },
-        {
-          "kind": "class",
-          "name": "Casts\\PhoneCast",
-          "signature": "final class PhoneCast implements CastsAttributes",
-          "doc": "Eloquent cast for a Pakistani mobile number. Stores and reads E.164, e.g. `+923001234567`.\n\nA value that is not valid is stored and returned unchanged: validate it\nwith the matching rule before saving.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "get",
-              "signature": "public function get(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Reads the stored mobile number back in E.164 (`+923001234567`). A value that is not valid is returned unchanged.\nA value that is not a string is returned as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "set",
-              "signature": "public function set(Model $model, string $key, mixed $value, array $attributes): ?string",
-              "doc": "Stores a mobile number in E.164 (`+923001234567`). A value that is not valid is stored unchanged.\nA value that is not a string is stored as a string if it is scalar,\nand as null otherwise.",
-              "params": [
-                {
-                  "name": "$model",
-                  "type": "Model",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$key",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$attributes",
-                  "type": "array",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "?string",
-                "doc": ""
-              }
-            }
-          ],
-          "source": "php/src/Laravel/Casts/PhoneCast.php"
-        },
-        {
-          "kind": "class",
-          "name": "PakDataKitServiceProvider",
-          "signature": "final class PakDataKitServiceProvider extends ServiceProvider",
-          "doc": "Registers the `pk_*` validation rules and their messages. Laravel\ndiscovers this provider automatically.",
-          "fields": [
-            {
-              "name": "RULES",
-              "type": null,
-              "default": null,
-              "doc": "Rule name to the PakDataKit check behind it. Each check gets the value\nand the rule's parameters (`pk_landline:services` gives `['services']`).",
-              "static": true,
-              "readonly": true,
-              "const": true
-            }
-          ],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "isLandline",
-              "signature": "public static function isLandline(string $value, array $parameters = []): bool",
-              "doc": "Passes for a landline number (Numbers::validateLandline()). With the\n`services` parameter (`pk_landline:services`) it also accepts UAN,\ntoll-free and premium-rate numbers.",
-              "params": [
-                {
-                  "name": "$value",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$parameters",
-                  "type": "array",
-                  "default": "[]",
-                  "doc": "The rule's parameters"
-                }
-              ],
-              "returns": {
-                "type": "bool",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "isCodPhone",
-              "signature": "public static function isCodPhone(string $value): bool",
-              "doc": "Passes when Quality::phoneRiskSignals() finds nothing: a mobile number a courier can call.",
-              "params": [
-                {
-                  "name": "$value",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "bool",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "isAmount",
-              "signature": "public static function isAmount(string $value): bool",
-              "doc": "Passes when Currency::parseAmount() reads one rupee amount (`150,000`, `1.5 lakh`).",
-              "params": [
-                {
-                  "name": "$value",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": {
-                "type": "bool",
-                "doc": ""
-              }
-            },
-            {
-              "kind": "method",
-              "name": "boot",
-              "signature": "public function boot(): void",
-              "doc": "Registers the rules in {@link self::RULES} with Laravel's validator,\nloads this package's translated messages (namespace `pakdatakit`) and\nmakes them publishable with the `pakdatakit-lang` tag. An application's\nown `validation.pk_*` line takes precedence over the package's message.",
-              "params": [],
-              "returns": null
-            }
-          ],
-          "source": "php/src/Laravel/PakDataKitServiceProvider.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Amount",
-          "signature": "final class Amount extends PakRule",
-          "doc": "Validates a rupee amount as people type it (`150,000`, `Rs. 1,50,000/-`,\n`1.5 lakh`): Currency::parseAmount() must read it. The same check as the\n`pk_amount` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Amount.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Cnic",
-          "signature": "final class Cnic extends PakRule",
-          "doc": "Validates a CNIC. The same check as the `pk_cnic` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Cnic.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\CodPhone",
-          "signature": "final class CodPhone extends PakRule",
-          "doc": "Validates a mobile number a courier can call: a valid Pakistani mobile\nnumber with no Quality::phoneRiskSignals() flags. The same check as the\n`pk_cod_phone` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/CodPhone.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\ElectricityRef",
-          "signature": "final class ElectricityRef extends PakRule",
-          "doc": "Validates an electricity bill reference number, customer ID or K-Electric account number. The same check as the\n`pk_electricity_ref` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/ElectricityRef.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Iban",
-          "signature": "final class Iban extends PakRule",
-          "doc": "Validates a Pakistani IBAN. The same check as the `pk_iban` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Iban.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Landline",
-          "signature": "final class Landline extends PakRule",
-          "doc": "Validates a Pakistani landline number. The same check as the `pk_landline`\nrule; `new Landline(services: true)` is `pk_landline:services`.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Landline.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Ntn",
-          "signature": "final class Ntn extends PakRule",
-          "doc": "Validates the format of a National Tax Number. The same check as the `pk_ntn` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Ntn.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\PakRule",
-          "signature": "abstract class PakRule implements ValidationRule",
-          "doc": "Base class of the PakDataKit rule objects. Values that are not strings\nfail. As with Laravel's own rules, empty values are skipped unless the\nfield is `required`.",
-          "fields": [],
-          "methods": [
-            {
-              "kind": "method",
-              "name": "validate",
-              "signature": "public function validate(string $attribute, mixed $value, Closure $fail): void",
-              "doc": "Runs the check: calls `$fail` with this rule's translated message when\nthe value is not a string or does not pass.",
-              "params": [
-                {
-                  "name": "$attribute",
-                  "type": "string",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$value",
-                  "type": "mixed",
-                  "default": null,
-                  "doc": ""
-                },
-                {
-                  "name": "$fail",
-                  "type": "Closure",
-                  "default": null,
-                  "doc": ""
-                }
-              ],
-              "returns": null
-            }
-          ],
-          "source": "php/src/Laravel/Rules/PakRule.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Passport",
-          "signature": "final class Passport extends PakRule",
-          "doc": "Validates the format of a Pakistani passport number. The same check as the `pk_passport` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Passport.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Phone",
-          "signature": "final class Phone extends PakRule",
-          "doc": "Validates a Pakistani mobile number. The same check as the `pk_phone` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Phone.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\Strn",
-          "signature": "final class Strn extends PakRule",
-          "doc": "Validates the format of a Sales Tax Registration Number. The same check as the `pk_strn` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/Strn.php"
-        },
-        {
-          "kind": "class",
-          "name": "Rules\\VehiclePlate",
-          "signature": "final class VehiclePlate extends PakRule",
-          "doc": "Validates the format of a vehicle registration number. The same check as the `pk_vehicle_plate` rule.",
-          "fields": [],
-          "methods": [],
-          "source": "php/src/Laravel/Rules/VehiclePlate.php"
         }
       ]
     }

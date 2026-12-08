@@ -32,6 +32,7 @@ NAME_OVERRIDES = {
     "createRaastP2PQr": "create_raast_p2p_qr",
     "findCNICs": "find_cnics",
     "maskCNICs": "mask_cnics",
+    "findIBANs": "find_ibans",
 }
 
 

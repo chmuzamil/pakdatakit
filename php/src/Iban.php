@@ -282,6 +282,76 @@ final class Iban
         return self::$ibanRules;
     }
 
+    /** What may separate the characters of an IBAN written in free text: spaces, or a hyphen with spaces around it. */
+    private const IBAN_SEP = '(?:[ \t]+|[ \t]*-[ \t]*)?';
+
+    /**
+     * `PK`, two check digits, the four-letter bank code and 16 more letters
+     * or digits, in any case, with separators between any characters, and
+     * no letter or digit touching either end.
+     */
+    private const IBAN_IN_TEXT = '/(?<![A-Za-z0-9])[Pp]' . self::IBAN_SEP . '[Kk]'
+        . '(?:' . self::IBAN_SEP . '[0-9]){2}(?:' . self::IBAN_SEP . '[A-Za-z]){4}'
+        . '(?:' . self::IBAN_SEP . '[0-9A-Za-z]){16}(?![A-Za-z0-9])/u';
+
+    /**
+     * Finds Pakistani IBANs in free text, such as a chat message, a payment
+     * screenshot's text or a support ticket.
+     *
+     * An IBAN is `PK`, two digits, four letters and 16 letters or digits, in
+     * any case. It may be written unbroken or with spaces (or a hyphen)
+     * between any characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must
+     * not touch another letter or digit at either end. Each match says
+     * whether its checksum is `valid`; an IBAN with a typo is still returned,
+     * because it is still someone's account (useful when masking text).
+     * Filter on `valid` to keep only IBANs that pass validate(). A line break
+     * never joins characters.
+     *
+     * Offsets are in code points, so `mb_substr($text, $m->start, $m->end -
+     * $m->start)` is `$m->raw`. Invalid UTF-8 bytes are first replaced as
+     * `mb_scrub()` does.
+     *
+     * ```php
+     * Iban::findAll('Send to PK36 SCBL 0000 0011 2345 6702 today');
+     * // [IbanMatch(raw: 'PK36 SCBL 0000 0011 2345 6702', iban: 'PK36SCBL0000001123456702',
+     * //   formatted: 'PK36 SCBL 0000 0011 2345 6702', bankCode: 'SCBL',
+     * //   valid: true, start: 8, end: 37)]
+     * ```
+     *
+     * @param mixed $text Any text
+     * @return list<IbanMatch> The matches in order, or `[]` (also for a value
+     *   that is not a string). Never throws.
+     */
+    public static function findAll(mixed $text): array
+    {
+        if (!is_string($text)) {
+            return [];
+        }
+        $text = mb_scrub($text, 'UTF-8');
+        if (!@preg_match_all(self::IBAN_IN_TEXT, $text, $found, PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+        $matches = [];
+        // Byte offset -> code point offset, counted on from the last match.
+        $atByte = 0;
+        $atChar = 0;
+        foreach ($found[0] as [$raw, $from]) {
+            $iban = strtoupper(str_replace([' ', "\t", '-'], '', $raw));
+            $atChar += mb_strlen(substr($text, $atByte, $from - $atByte), 'UTF-8');
+            $atByte = $from;
+            $matches[] = new IbanMatch(
+                raw: $raw,
+                iban: $iban,
+                formatted: implode(' ', str_split($iban, 4)),
+                bankCode: substr($iban, 4, 4),
+                valid: self::validate($iban),
+                start: $atChar,
+                end: $atChar + strlen($raw),
+            );
+        }
+        return $matches;
+    }
+
     /** @internal */
     public static function normalize(string $iban): string
     {

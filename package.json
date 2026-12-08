@@ -220,6 +220,16 @@
         "default": "./dist/postal.cjs"
       }
     },
+    "./privacy": {
+      "import": {
+        "types": "./dist/privacy.d.ts",
+        "default": "./dist/privacy.js"
+      },
+      "require": {
+        "types": "./dist/privacy.d.cts",
+        "default": "./dist/privacy.cjs"
+      }
+    },
     "./quality": {
       "import": {
         "types": "./dist/quality.d.ts",

@@ -50,15 +50,18 @@ validateCNIC('35202-1234567-1');             // true
 getCNICInfo('35202-1234567-1');
 // CNICInfo{digits: 3520212345671, formatted: 35202-1234567-1, province: Punjab, gender: male}
 maskCNICs('My CNIC is 35202-1234567-1').text; // 'My CNIC is XXXXX-XXXXXXX-X'
+redactPII('CNIC 35202-1234567-1, call 0300-1234567').text; // 'CNIC [CNIC], call [phone]'
 
 formatPhone('0300 1234567');                 // '+923001234567'
 getNetwork('0345-1234567');                  // NetworkName.telenor
 createWhatsAppLink('03001234567', 'Salam!'); // 'https://wa.me/923001234567?text=Salam!'
 validateLandline('021-111-123-456', services: true); // true (UAN)
+findPhones('Call 0300-1234567 or (042) 3576 1234').length; // 2
 
 validateIBAN('PK36 SCBL 0000 0011 2345 6702'); // true
 getBankFromIBAN('PK36SCBL0000001123456702');   // 'Standard Chartered Bank (Pakistan) Limited'
 getBankInfo('MEZN')?.type;                     // BankType.islamic
+findIBANs('Pay PK36 SCBL 0000 0011 2345 6702').first.bankCode; // 'SCBL'
 
 getProvince('Lahore');                       // 'Punjab'
 getDivisions('Sindh');                       // ['Hyderabad', 'Karachi', 'Larkana', ...]
@@ -117,7 +120,7 @@ import 'package:pakdatakit/raast.dart';
 ```
 
 Available: `address`, `bills`, `cnic`, `format`, `geo`, `hijri`, `holidays`, `iban`,
-`incometax`, `input`, `networks`, `numbers`, `phone`, `postal`, `quality`, `raast`,
+`incometax`, `input`, `networks`, `numbers`, `phone`, `postal`, `privacy`, `quality`, `raast`,
 `salestax`, `tax`, `text`, `whatsapp` and `words`.
 
 ## API
@@ -185,6 +188,24 @@ In Dart:
   too (table columns, price lists, file names such as
   `IMG_20261123_12345`);
   `validateCNIC` stays strict. They never throw.
+- **Phones and IBANs in free text:** `findPhones(text)` returns a
+  `PhoneMatch` for each Pakistani number (`raw`, `type`, `formatted`,
+  `e164`, `areaCode`, `start`, `end`): mobiles, landlines, UANs, toll-free
+  and premium numbers, as `analyzeNumber` recognises them, written with
+  spaces, dashes, dots, slashes or brackets (`+92 (300) 1234567`,
+  `(042) 3576 1234`). `types: [NumberType.mobile]` limits the kinds. A
+  number touching a letter or another digit is skipped. `findIBANs(text)`
+  returns an `IbanMatch` for each IBAN (`raw`, `iban`, `formatted`,
+  `bankCode`, `valid`, `start`, `end`), in any case, with spaces or hyphens
+  anywhere; one with a bad checksum is still returned with `valid: false`.
+- **Redacting personal data:** `redactPII(text)`
+  (`package:pakdatakit/privacy.dart`) replaces every CNIC, phone number,
+  IBAN and email address with `[CNIC]`, `[phone]`, `[IBAN]` or `[email]`
+  and returns a `RedactedText` (`text`, `counts` by `PIIType`, `count`).
+  `style: RedactStyle.mask` keeps each item's shape (`XXXX-XXXXXXX`, an
+  IBAN keeps `PK`); `types`, `labels`, `mask` and `acrossLines` adjust it.
+  Overlaps go to email, then IBAN, then CNIC, then phone. It is a safety
+  net, not a guarantee. Never throws.
 - **Amount input:** `parseAmount(input)` reads a rupee amount as people type
   it (`'Rs. 1,50,000/-'`, `'2.25cr'`, `'1.5 lakh'`, `'۱۵۰۰۰۰'`, `'5k'`) and
   returns a `ParsedAmount` (`value`, a `double` in rupees rounded half up to

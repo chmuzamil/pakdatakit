@@ -9,7 +9,7 @@ head:
 import LangTabs from '../../../components/LangTabs.astro';
 import NumbersWidget from '../../../components/widgets/NumbersWidget.tsx';
 
-`import { analyzeNumber, getNumberType, validateLandline, getAreaCode } from 'pakdatakit/numbers'`
+`import { analyzeNumber, getNumberType, validateLandline, getAreaCode, findPhones } from 'pakdatakit/numbers'`
 
 Identifies and formats any Pakistani telephone number: mobile, landline, UAN (`111`), toll-free (`0800`) or premium-rate (`0900`). For landlines and UANs it also gives the area code and the cities it serves.
 
@@ -94,9 +94,42 @@ function getAreaCode(city: string): string | null;
 
 **Related:** [`analyzeNumber()`](#analyzenumber).
 
+### findPhones()
+
+```ts
+function findPhones(
+  text: string,
+  options?: { types?: NumberType[] }, // default: every type
+): PhoneMatch[];
+
+interface PhoneMatch {
+  raw: string; // as written, e.g. '+92 (300) 765-4321'
+  type: NumberType; // 'mobile' | 'landline' | 'uan' | 'toll-free' | 'premium'
+  formatted: string; // '0300-7654321'
+  e164: string | null; // '+923007654321'; null for a UAN without an area code
+  areaCode: string | null; // '042' for landlines and UANs
+  start: number; // offset of the first character
+  end: number; // offset just after the last one
+}
+```
+
+**Parameters.** `text`: any text, such as a chat message, a scam report or a support ticket. `types`: which kinds of number to find.
+
+**Returns** every Pakistani telephone number in the text, in order, or `[]`, each as [`analyzeNumber()`](#analyzenumber) reads it. Digits are read in groups joined by spaces or one mark (a hyphen or dash, a dot, a slash or a bracket), so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`, `(042) 3576 1234` and `021.111.825.888` are all found. At each group the longest run of whole groups that is a valid number is taken. It never throws.
+
+**Caveats.**
+
+- Mobiles must be on a prefix PTA has allocated, and are found with or without the leading `0`. Landlines and service numbers with an area code must start with `0`, `92`, `0092` or `+92`, so `21 3456 7890` is not taken for a Karachi number. A UAN without an area code (`111-825-888`) is found as it is.
+- A group is never split, and a number touching a letter or another digit is skipped, so numbers inside an IBAN, a CNIC or a longer code are not matched. A line break never joins groups.
+- Any digits that happen to form a valid number are found, so a list of amounts or codes can match too.
+- Offsets are in UTF-16 code units in TypeScript, Dart and C#, and in characters (code points) in Python and PHP.
+
+**Related:** [`redactPII()`](/docs/privacy/#redactpii) removes the numbers it finds.
+
 ## Related
 
 - [Phone](/docs/phone/): validate and format mobile numbers.
 - [Networks](/docs/networks/): the original operator of a mobile prefix.
+- [Redact personal data](/docs/privacy/): remove phone numbers, CNICs, IBANs and emails from text.
 - [Quality](/docs/quality/): flags for landlines and made-up numbers given for a delivery.
 - [API reference](/api/typescript/numbers/)

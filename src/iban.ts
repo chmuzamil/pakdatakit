@@ -503,3 +503,77 @@ export function accountToIban(
     evidence: entry.evidence,
   };
 }
+
+/** What may separate the characters of an IBAN written in free text: spaces, or a hyphen with spaces around it. */
+const IBAN_SEP = '(?:[ \t]+|[ \t]*-[ \t]*)?';
+/**
+ * `PK`, two check digits, the four-letter bank code and 16 more letters or
+ * digits, in any case, with separators between any characters, and no
+ * letter or digit touching either end.
+ */
+const IBAN_IN_TEXT = new RegExp(
+  `(?<![A-Za-z0-9])[Pp]${IBAN_SEP}[Kk]` +
+    `(?:${IBAN_SEP}[0-9]){2}(?:${IBAN_SEP}[A-Za-z]){4}` +
+    `(?:${IBAN_SEP}[0-9A-Za-z]){16}(?![A-Za-z0-9])`,
+  'g',
+);
+
+/** A Pakistani IBAN that {@link findIBANs} found in free text. */
+export interface IbanMatch {
+  /** The text as written, e.g. `pk36 scbl 0000 0011 2345 6702`. */
+  raw: string;
+  /** The 24 characters, upper case, no spaces: `PK36SCBL0000001123456702`. */
+  iban: string;
+  /** In groups of four: `PK36 SCBL 0000 0011 2345 6702`. */
+  formatted: string;
+  /** The four-letter bank code, e.g. `SCBL`. */
+  bankCode: string;
+  /** Whether the check digits are right (ISO 13616 mod-97), as in {@link validateIBAN}. */
+  valid: boolean;
+  /** Offset of the first character in the text (UTF-16 code units). */
+  start: number;
+  /** Offset just after the last character (UTF-16 code units). */
+  end: number;
+}
+
+/**
+ * Finds Pakistani IBANs in free text, such as a chat message, a payment
+ * screenshot's text or a support ticket.
+ *
+ * An IBAN is `PK`, two digits, four letters and 16 letters or digits, in
+ * any case. It may be written unbroken or with spaces (or a hyphen) between
+ * any characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must not touch
+ * another letter or digit at either end. Each match says whether its
+ * checksum is `valid`; an IBAN with a typo is still returned, because it is
+ * still someone's account (useful when masking text). Filter on `valid` to
+ * keep only IBANs that pass {@link validateIBAN}. A line break never joins
+ * characters.
+ *
+ * @example
+ * findIBANs('Send to PK36 SCBL 0000 0011 2345 6702 today');
+ * // [{ raw: 'PK36 SCBL 0000 0011 2345 6702', iban: 'PK36SCBL0000001123456702',
+ * //    formatted: 'PK36 SCBL 0000 0011 2345 6702', bankCode: 'SCBL',
+ * //    valid: true, start: 8, end: 37 }]
+ *
+ * @param text - Any text
+ * @returns The matches in order, or `[]` (also for a value that is not a
+ *   string). Never throws.
+ */
+export function findIBANs(text: string): IbanMatch[] {
+  if (typeof text !== 'string') return [];
+  const matches: IbanMatch[] = [];
+  for (const match of text.matchAll(IBAN_IN_TEXT)) {
+    const raw = match[0];
+    const iban = raw.replace(/[ \t-]/g, '').toUpperCase();
+    matches.push({
+      raw,
+      iban,
+      formatted: (iban.match(/.{1,4}/g) as string[]).join(' '),
+      bankCode: iban.slice(4, 8),
+      valid: validateIBAN(iban),
+      start: match.index,
+      end: match.index + raw.length,
+    });
+  }
+  return matches;
+}

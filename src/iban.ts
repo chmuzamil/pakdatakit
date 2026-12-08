@@ -1,5 +1,6 @@
 import banksData from '../data/banks.json';
-import { lazy, stripSeparators } from './internal/normalize.js';
+import ibanRulesData from '../data/iban-rules.json';
+import { lazy, stripSeparators, toAsciiDigits } from './internal/normalize.js';
 
 const PK_IBAN_PATTERN = /^PK\d{2}[A-Z]{4}[A-Z0-9]{16}$/;
 
@@ -219,4 +220,286 @@ export function getBankInfo(ibanOrCode: string): BankInfo | null {
  */
 export function getBanks(): BankInfo[] {
   return banks().map((bank) => copyBank(bank) as BankInfo);
+}
+
+// ---------------------------------------------------------------------------
+// Account number → IBAN
+// ---------------------------------------------------------------------------
+
+/**
+ * How a bank's account-number rule is known: `official` (the bank's own IBAN
+ * page or generator), `tested` (real accounts checked against the IBAN the
+ * bank's app shows) or `published` (account numbers and IBANs that
+ * organisations publish for donations).
+ */
+export type IbanRuleEvidence = 'official' | 'tested' | 'published';
+
+/** One bank's rule for turning an account number into an IBAN. */
+export interface IbanRule {
+  /** 4-letter IBAN bank code, as in {@link getBankInfo}. */
+  code: string;
+  /**
+   * `account` (the account number), `mobile` (a wallet that uses the mobile
+   * number) or `none` (the IBAN can't be worked out; see `reason`).
+   */
+  input: 'account' | 'mobile' | 'none';
+  /** `false` when the IBAN can't be worked out from the number. */
+  convertible: boolean;
+  evidence: IbanRuleEvidence;
+  /** What the evidence is, in one sentence. */
+  evidenceNote: string;
+  /** The bank's own page for the rule, or `null`. */
+  sourceUrl: string | null;
+  /** When the rule was last checked (YYYY-MM-DD). */
+  checkedAt: string;
+  /** What the customer sees, e.g. "14 digits: the 4-digit branch code and …". */
+  format: string | null;
+  /** The rule in one sentence. */
+  rule: string | null;
+  /** The lengths that are converted, in words, e.g. "14 digits". */
+  accepted: string | null;
+  /** A made-up account number in the bank's format. */
+  example: string | null;
+  /** `true` when a shorter account number also needs the branch code (Meezan). */
+  needsBranch: boolean;
+  /** Why the IBAN can't be worked out (`convertible: false`), otherwise `null`. */
+  reason: string | null;
+  /** The bank's own IBAN generator, where it has one. */
+  ibanTool: string | null;
+}
+
+/** Why {@link accountToIban} could not make an IBAN. */
+export type AccountToIbanError =
+  | 'unknown_bank'
+  | 'empty'
+  | 'not_digits'
+  | 'already_iban'
+  | 'need_branch'
+  | 'length'
+  | 'not_convertible';
+
+/** The result of {@link accountToIban}. */
+export type AccountToIbanResult =
+  | {
+      ok: true;
+      /** The IBAN, 24 characters without spaces. */
+      iban: string;
+      /** The 16-character account part of the IBAN (characters 9–24). */
+      bban: string;
+      bankCode: string;
+      evidence: IbanRuleEvidence;
+    }
+  | {
+      ok: false;
+      reason: AccountToIbanError;
+      /** A sentence to show the user. */
+      message: string;
+      /** The bank's own IBAN generator, where it has one. */
+      ibanTool: string | null;
+    };
+
+interface IbanRulePart {
+  text?: string;
+  branch?: boolean;
+  from?: number;
+  to?: number;
+  pad?: number;
+}
+
+interface IbanRuleCase {
+  lengths: number[];
+  branch?: boolean;
+  parts: IbanRulePart[];
+}
+
+interface IbanRuleEntry {
+  code: string;
+  input: IbanRule['input'];
+  evidence: IbanRuleEvidence;
+  evidenceNote: string;
+  sourceUrl: string | null;
+  checkedAt: string;
+  format?: string;
+  rule?: string;
+  accepted?: string;
+  example?: string;
+  ibanTool: string | null;
+  cases?: IbanRuleCase[];
+  branchHelp?: string;
+  reason?: string;
+}
+
+const ibanRuleEntries = /* @__PURE__ */ lazy(
+  () =>
+    new Map(
+      (ibanRulesData as IbanRuleEntry[]).map((entry) => [entry.code, entry]),
+    ),
+);
+
+function toIbanRule(entry: IbanRuleEntry): IbanRule {
+  return {
+    code: entry.code,
+    input: entry.input,
+    convertible: entry.input !== 'none',
+    evidence: entry.evidence,
+    evidenceNote: entry.evidenceNote,
+    sourceUrl: entry.sourceUrl,
+    checkedAt: entry.checkedAt,
+    format: entry.format ?? null,
+    rule: entry.rule ?? null,
+    accepted: entry.accepted ?? null,
+    example: entry.example ?? null,
+    needsBranch: (entry.cases ?? []).some((c) => c.branch === true),
+    reason: entry.reason ?? null,
+    ibanTool: entry.ibanTool,
+  };
+}
+
+/**
+ * Lists the banks and wallets {@link accountToIban} knows, sorted by code:
+ * each one's rule, the evidence for it, and the banks whose IBAN can't be
+ * worked out from the account number (`convertible: false`).
+ *
+ * @returns Every rule, including the banks that can't be converted
+ */
+export function getIbanRules(): IbanRule[] {
+  return [...ibanRuleEntries().values()]
+    .map(toIbanRule)
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+}
+
+/** ISO 13616 check digits for PK + bank code + account part. */
+function assembleIban(code: string, bban: string): string {
+  const check = 98 - mod97(expandIbanChars(`${code}${bban}PK00`));
+  return `PK${String(check).padStart(2, '0')}${code}${bban}`;
+}
+
+/** Slices like Python and JavaScript: negative positions count from the end. */
+function slicePart(digits: string, part: IbanRulePart): string {
+  const text = digits.slice(part.from ?? 0, part.to);
+  return part.pad ? text.padStart(part.pad, '0') : text;
+}
+
+/** A mobile number as 10 digits starting with 3, or `null`. */
+function nationalMobile(digits: string): string | null {
+  if (/^923\d{9}$/.test(digits)) return digits.slice(2);
+  if (/^03\d{9}$/.test(digits)) return digits.slice(1);
+  if (/^3\d{9}$/.test(digits)) return digits;
+  return null;
+}
+
+function failure(
+  reason: AccountToIbanError,
+  message: string,
+  ibanTool: string | null = null,
+): AccountToIbanResult {
+  return { ok: false, reason, message, ibanTool };
+}
+
+/**
+ * Works out the IBAN from the account number a customer sees on their cheque
+ * book or banking app, for the banks whose rule is known (see
+ * {@link getIbanRules}). SadaPay and NayaPay take the mobile number.
+ *
+ * Each bank fills the IBAN from its account numbers in its own way, so every
+ * bank has its own rule, and only the account-number lengths a rule
+ * is proven for are converted. Anything else is refused: a wrong rule would
+ * still give an IBAN that passes {@link validateIBAN}, for someone else's
+ * account. This is a calculation, not a check that the account exists or
+ * belongs to anyone: confirm the IBAN with the account holder or the bank
+ * before sending money.
+ *
+ * Spaces, dashes, dots and slashes are ignored, and Urdu digits are read.
+ *
+ * @example
+ * accountToIban('MEZN', '0101 1234567890');
+ * // { ok: true, iban: 'PK39MEZN0001011234567890',
+ * //   bban: '0001011234567890', bankCode: 'MEZN', evidence: 'tested' }
+ * accountToIban('MEZN', '1234567890', { branch: '0101' }).ok; // true
+ * accountToIban('ALFH', '0123-4567890123');
+ * // { ok: true, iban: 'PK60ALFH0123004567890123', … }
+ * accountToIban('HABB', '1234567890123');
+ * // { ok: false, reason: 'length', message: 'We expect 14 digits …', … }
+ *
+ * @param bankCode - 4-letter IBAN bank code, such as `MEZN` (see {@link getBanks})
+ * @param account - The account number, or the mobile number for SadaPay and NayaPay
+ * @param options - `branch`: the 4-digit branch code, for a 10-digit Meezan account number
+ * @returns The IBAN, or the reason it can't be worked out
+ */
+export function accountToIban(
+  bankCode: string,
+  account: string,
+  options: { branch?: string } = {},
+): AccountToIbanResult {
+  const entry = ibanRuleEntries().get(bankCode.trim().toUpperCase());
+  if (!entry) {
+    return failure(
+      'unknown_bank',
+      'There is no account-number rule for this bank. Copy the IBAN from the banking app or cheque book.',
+    );
+  }
+  if (entry.input === 'none') {
+    return failure('not_convertible', entry.reason ?? '', entry.ibanTool);
+  }
+  const text = stripSeparators(toAsciiDigits(account));
+  if (text === '') {
+    return failure(
+      'empty',
+      entry.input === 'mobile'
+        ? 'Enter the mobile number of the account.'
+        : 'Enter the account number.',
+    );
+  }
+  if (!/^\+?\d+$/.test(text)) {
+    return /^PK/i.test(text)
+      ? failure('already_iban', 'That is already an IBAN.')
+      : failure(
+          'not_digits',
+          entry.input === 'mobile'
+            ? 'Enter only the digits of the mobile number.'
+            : 'Enter only the digits of the account number.',
+        );
+  }
+  let digits = text.replace(/^\+/, '');
+  if (entry.input === 'mobile') {
+    const mobile = nationalMobile(digits);
+    if (mobile === null) {
+      return failure(
+        'length',
+        'Enter the mobile number of the account, like 0300 1234567.',
+      );
+    }
+    digits = mobile;
+  }
+  const match = (entry.cases ?? []).find((c) =>
+    c.lengths.includes(digits.length),
+  );
+  if (!match) {
+    return failure(
+      'length',
+      `We expect ${entry.accepted} for this bank. Copy the IBAN from the banking app or cheque book instead.`,
+      entry.ibanTool,
+    );
+  }
+  const branch = stripSeparators(toAsciiDigits(options.branch ?? ''));
+  if (match.branch && !/^\d{4}$/.test(branch)) {
+    return failure('need_branch', entry.branchHelp ?? '', entry.ibanTool);
+  }
+  const bban = match.parts
+    .map((part) =>
+      part.text !== undefined
+        ? part.text
+        : part.branch
+          ? branch
+          : slicePart(digits, part),
+    )
+    .join('')
+    .padStart(16, '0');
+  return {
+    ok: true,
+    iban: assembleIban(entry.code, bban),
+    bban,
+    bankCode: entry.code,
+    evidence: entry.evidence,
+  };
 }

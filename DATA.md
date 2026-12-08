@@ -21,6 +21,7 @@ checks it against the data.
 | [Divisions](https://www.pbs.gov.pk/wp-content/uploads/census_tables/tables/table_1_punjab_province.pdf) (`divisions.json`) | 30 | Pakistan Bureau of Statistics (PBS) | undated | 2026-11-16 | 2023-03-01 to now | 2027-11-16 |
 | [FBR Digital Invoicing sale types](https://download1.fbr.gov.pk/Docs/20257301172130815TechnicalDocumentationforDIAPIV1.12.pdf) (`fbr-sale-types.json`) | 24 | Federal Board of Revenue (FBR), Pakistan Revenue Automation (PRAL) | 2025-07-24 | 2026-11-23 | 2025-07-24 to now | 2027-02-23 |
 | [Public holidays](https://cabinet.gov.pk) (`holidays.json`) | 7 | Cabinet Division; State Bank of Pakistan (SBP) | undated | 2026-11-16 | 2020-01-01 to now | 2026-12-15 |
+| [Account number to IBAN rules, bank by bank](https://www.mcb.com.pk/iban-tracker-form) (`iban-rules.json`) | 21 | Each bank (see each rule's evidence) | undated | 2026-11-27 | 2026-11-27 to now | 2027-06-01 |
 | [Income tax on salary](https://download1.fbr.gov.pk/Docs/20266291261044366FinanceAct2026.pdf) (`income-tax-slabs.json`) | 8 | Federal Board of Revenue (FBR) | 2026-06-26 | 2026-11-18 | 2019-07-01 to 2027-06-30 | 2027-07-15 |
 | [Mobile network prefixes](https://www.pta.gov.pk/assets/media/nnp_08_final.pdf) (`networks.json`) | 53 | Pakistan Telecommunication Authority (PTA) | 2008 | 2026-11-16 | 2008 to now | 2027-02-16 |
 | [Post offices](https://www.pakpost.gov.pk/images/national%20post%20code%20directory.pdf) (`post-offices.json`) | 2,560 | Pakistan Post | 2021-02 | 2026-11-16 | 2021-02 to now | 2027-02-16 |
@@ -211,6 +212,48 @@ No SWIFT/BIC code, and why:
 - `UMBL` (U Microfinance Bank): Microfinance bank; its site calls the 4-letter IBAN code "UMBL" a SWIFT code, which it is not.
 - `WMBL` (Mobilink Microfinance Bank (JazzCash)): Microfinance bank; no BIC printed on its own domain (it may have none).
 - `ZTBL` (Zarai Taraqiati Bank Limited): No page on the bank's own domain prints a BIC.
+
+## Account number to IBAN (`iban-rules.json`)
+
+- **Dataset:** `iban-rules.json` (id `iban-rules`), 21 records. 14 banks and wallets with a rule (1 official, 11 tested, 2 published), and 7 bank codes whose IBAN can't be worked out from the number.
+- **Source:** Each bank (see each rule's evidence), No single source: each bank fills the account-number part of the IBAN its own way. Each rule carries its evidence: official (the bank's own IBAN page or generator), tested (real accounts checked against the IBAN shown in the bank's app, 2026-11-27) or published (account numbers and IBANs that charities publish for donations). Same rules as raast-qr.com/iban/. (https://www.mcb.com.pk/iban-tracker-form), undated; retrieved 2026-11-27, checked 2026-11-27.
+- **Applies:** 2026-11-27 to now.
+- **Next expected update:** 2027-06-01 (every six months, and when a bank changes its account-number format or merges).
+
+A Pakistani IBAN is `PK`, 2 check digits, the 4-letter bank code and 16
+characters. Each bank fills those 16 characters from its account numbers in
+its own way, and no published list of the rules exists. So every bank has its own rule here, and only the account-number
+lengths a rule is proven for are converted. Anything else is refused, because
+a wrong rule still produces an IBAN with valid check digits, for someone
+else's account.
+
+Each rule has one of three kinds of evidence:
+
+- **official:** the bank's own IBAN page or generator. MCB's IBAN page says
+  the last 16 digits of the IBAN are the customer's account number. JS Bank
+  and the Bank of Khyber publish their own IBAN generators instead of a rule.
+- **tested:** real accounts checked against the IBAN the bank's own app shows,
+  on 2026-11-27: 20 accounts at Meezan, HBL, UBL, Bank Alfalah, Allied Bank,
+  Bank Al Habib, Faysal Bank, the Bank of Punjab and Mashreq, 2 NayaPay
+  accounts and 1 SadaPay account. The same checks found that JazzCash,
+  Easypaisa and Habib Metropolitan IBANs can't be worked out from the number
+  the customer sees. The account numbers are not stored anywhere.
+- **published:** account numbers and IBANs that charities publish on their
+  donation pages (42 pairs; BankIslami and NBP rest on these alone). They also
+  agree with the tested rules for the other banks.
+
+pakdatakit otherwise takes only official sources. Tested and published
+evidence is accepted for this dataset only (owner decision, 2026-12-08),
+and every rule says which kind it has. The rules are the same as on
+raast-qr.com/iban/.
+
+Notable rules: Bank Alfalah is the branch code, `00`, then the last 10 digits
+(plain zero-padding gives a wrong IBAN); UBL 13- or 9-digit numbers become
+`0109000` and the 9-digit account (the branch code is dropped), 12-digit ones
+`0112` and all 12; Bank Al Habib uses the first 16 of 17 digits (the 17th is a
+check digit); a 10-digit Meezan number needs the 4-digit branch code; NayaPay
+is `12345` and the 11-digit mobile number, SadaPay six zeros and the 10-digit
+mobile number.
 
 ## Mobile networks (`networks.json`)
 

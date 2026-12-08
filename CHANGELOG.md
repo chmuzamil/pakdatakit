@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased (2.9.0)
+
+### Added
+
+- **Account number to IBAN (#113).** `accountToIban(bankCode, account,
+{ branch })` turns the account number a customer sees on a cheque book or
+  banking app into the IBAN, for 12 banks plus SadaPay and NayaPay (mobile
+  number). Each bank fills the IBAN from its account numbers its own way, so
+  every bank has its own rule, and only the account-number lengths a rule is
+  proven for are converted; anything else is refused with a reason and a
+  message, because a wrong rule would still give an IBAN that passes
+  `validateIBAN()`. JazzCash, Easypaisa, Habib Metropolitan, JS Bank and the
+  Bank of Khyber return `not_convertible`, with the bank's own generator where
+  there is one. `getIbanRules()` lists every rule with its evidence.
+- **New dataset `iban-rules.json`.** Each rule records its evidence:
+  `official` (the bank's own IBAN page), `tested` (real accounts checked
+  against the IBAN in the bank's app) or `published` (account numbers and
+  IBANs charities publish for donations). Tested and published evidence is
+  accepted for this dataset only. No real account numbers are stored. The
+  rules are the same as raast-qr.com/iban/.
+
 ## 2.8.0
 
 Feature release: dated sources for every dataset, withholding tax for filers

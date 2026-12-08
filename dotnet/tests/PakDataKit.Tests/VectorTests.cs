@@ -198,6 +198,8 @@ public sealed class VectorTests(ITestOutputHelper output)
             case int or long or float or decimal: return Convert.ToDouble(value, CultureInfo.InvariantCulture);
             // TypeScript's AddressPart values are camelCase ("houseNumber").
             case AddressPart part: return char.ToLowerInvariant(part.ToString()[0]) + part.ToString()[1..];
+            // TypeScript's AccountToIbanError values are snake_case ("unknown_bank").
+            case AccountToIbanError error: return Kebab(error.ToString()).Replace('-', '_');
             case Enum e: return Kebab(e.ToString());
             case DateOnly date:
                 return new Dictionary<string, object?>
@@ -522,6 +524,7 @@ public sealed class VectorTests(ITestOutputHelper output)
     private static readonly Dictionary<string, HashSet<string>> AllowedKwargs = new()
     {
         ["toHijri"] = ["offset"],
+        ["accountToIban"] = ["branch"],
         ["fromHijri"] = ["offset"],
         ["formatHijri"] = ["offset"],
         ["isRamadan"] = ["offset"],
@@ -589,6 +592,8 @@ public sealed class VectorTests(ITestOutputHelper output)
         ["getBankFromIBAN"] = One(Iban.GetBank),
         ["getBankInfo"] = One(Iban.GetBankInfo),
         ["getBanks"] = (_, _) => Iban.GetBanks(),
+        ["getIbanRules"] = (_, _) => Iban.GetIbanRules(),
+        ["accountToIban"] = (a, k) => Iban.AccountToIban(Str(a[0]), Str(a[1]), OptStr(k.GetValueOrDefault("branch"))),
         ["getCityByPostalCode"] = One(Postal.GetCity),
         ["getPostalCode"] = One(Postal.GetCode),
         ["getPostalCodes"] = One(Postal.GetCodes),

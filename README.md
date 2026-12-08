@@ -32,6 +32,8 @@
 
 PakDataKit validates, formats and looks up Pakistani data: CNICs, mobile and landline numbers, IBANs and banks, NTN/STRN, passports and vehicle plates, Raast QR codes, sales tax and salary income tax, FBR digital invoices, electricity and gas bill references, cities, districts, tehsils, postal codes and post offices, Urdu text, Hijri dates and public holidays.
 
+> **New in 2.9.0: account number to IBAN.** `accountToIban('ALFH', '0123-4567890123')` gives `PK60ALFH0123004567890123`. Each bank fills the IBAN from its account numbers its own way, so there's a rule per bank for 12 banks plus SadaPay and NayaPay, and lengths a rule isn't proven for are refused instead of guessed. [How it works](https://pakdatakit.dev/docs/iban/#account-number-to-iban).
+
 - **Five languages, one behaviour.** The TypeScript library has ports for Python, Dart/Flutter, .NET and PHP/Laravel. All five run the same 32,388 shared test vectors, so they give the same answer for the same input.
 - **UI helpers.** React, Vue and Angular inputs that format as you type, plus Flutter formatters and form fields.
 - **Offline and dependency-free.** All data is bundled and no function makes a network call. The npm package has no runtime dependencies and ships ESM, CommonJS and types.
@@ -65,16 +67,16 @@ PakDataKit validates, formats and looks up Pakistani data: CNICs, mobile and lan
 
 Every module is in every port unless noted. In npm, each is also a subpath import (`pakdatakit/cnic`, `pakdatakit/salestax` and so on) to keep bundles small.
 
-| Area                     | What it covers                                                                                                                                                                                                                           | npm modules                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Identity**             | CNIC validation with province and gender, passports, vehicle registration plates                                                                                                                                                         | `cnic`, `passport`, `vehicle`                                             |
-| **Phone**                | Mobile numbers and their original network, landline, UAN, toll-free and premium numbers, WhatsApp links, phone risk signals for cash on delivery                                                                                         | `phone`, `networks`, `numbers`, `whatsapp`, `quality`                     |
-| **Banking and payments** | IBAN checksum and bank lookup, Raast QR codes (create, parse, validate), electricity and gas bill references, PKR and lakh/crore formatting, amounts in words; JazzCash secure hash in `pakdatakit-pay`                                  | `iban`, `raast`, `bills`, `format`, `words`                               |
-| **Tax and FBR**          | NTN and STRN, federal and provincial sales tax rates, salary income tax (tax years 2020 to 2027), FBR Digital Invoicing build and offline validation                                                                                     | `tax`, `salestax`, `incometax`, `fbr-invoice`                             |
-| **Geography and postal** | Provinces, cities, districts, divisions and tehsils (2023 census), postal codes and about 2,560 post offices, address parsing and delivery-address scoring, courier status and city matching (experimental)                              | `geo`, `postal`, `address`, `quality`, `courier`                          |
-| **Text and Urdu**        | Roman Urdu normalization, Urdu and English digits, Urdu-aware slugs, Urdu alphabetical order, right-to-left detection and bidi isolation                                                                                                 | `text`                                                                    |
-| **Dates**                | Hijri dates, Ramadan, public holidays with observed moon-sighting dates                                                                                                                                                                  | `hijri`, `holidays`                                                       |
-| **Forms**                | As-you-type formatting and checking; schemas for Zod, Valibot, Yup, Joi and Superstruct; class-validator decorators for NestJS; Laravel rules, DataAnnotations and FluentValidation in the ports; React, Vue, Angular and Flutter inputs | `input`, `zod`, `valibot`, `yup`, `joi`, `superstruct`, `class-validator` |
+| Area                     | What it covers                                                                                                                                                                                                                                 | npm modules                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Identity**             | CNIC validation with province and gender, passports, vehicle registration plates                                                                                                                                                               | `cnic`, `passport`, `vehicle`                                             |
+| **Phone**                | Mobile numbers and their original network, landline, UAN, toll-free and premium numbers, WhatsApp links, phone risk signals for cash on delivery                                                                                               | `phone`, `networks`, `numbers`, `whatsapp`, `quality`                     |
+| **Banking and payments** | Account number to IBAN (bank by bank), IBAN checksum and bank lookup, Raast QR codes (create, parse, validate), electricity and gas bill references, PKR and lakh/crore formatting, amounts in words; JazzCash secure hash in `pakdatakit-pay` | `iban`, `raast`, `bills`, `format`, `words`                               |
+| **Tax and FBR**          | NTN and STRN, federal and provincial sales tax rates, salary income tax (tax years 2020 to 2027), FBR Digital Invoicing build and offline validation                                                                                           | `tax`, `salestax`, `incometax`, `fbr-invoice`                             |
+| **Geography and postal** | Provinces, cities, districts, divisions and tehsils (2023 census), postal codes and about 2,560 post offices, address parsing and delivery-address scoring, courier status and city matching (experimental)                                    | `geo`, `postal`, `address`, `quality`, `courier`                          |
+| **Text and Urdu**        | Roman Urdu normalization, Urdu and English digits, Urdu-aware slugs, Urdu alphabetical order, right-to-left detection and bidi isolation                                                                                                       | `text`                                                                    |
+| **Dates**                | Hijri dates, Ramadan, public holidays with observed moon-sighting dates                                                                                                                                                                        | `hijri`, `holidays`                                                       |
+| **Forms**                | As-you-type formatting and checking; schemas for Zod, Valibot, Yup, Joi and Superstruct; class-validator decorators for NestJS; Laravel rules, DataAnnotations and FluentValidation in the ports; React, Vue, Angular and Flutter inputs       | `input`, `zod`, `valibot`, `yup`, `joi`, `superstruct`, `class-validator` |
 
 ---
 
@@ -178,7 +180,7 @@ Most Pakistani apps validate CNICs, mobile numbers and IBANs with a regex copied
 | --------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | CNIC                  | 13 digits, maybe with dashes | Province code, province and gender decoding, Urdu digits                                                            |
 | Mobile number         | `03` + 9 digits              | Allocated `03XX` prefixes only, `+92` / `0092` / `0` forms, original network                                        |
-| IBAN                  | `PK` + 22 characters         | Mod-97 checksum, bank name and type from the bank code                                                              |
+| IBAN                  | `PK` + 22 characters         | Mod-97 checksum, bank name and type from the bank code, and the IBAN from an account number, bank by bank           |
 | NTN / STRN            | Digit count                  | CNIC-based and business NTNs, display formats                                                                       |
 | Sales tax, income tax | Hard-coded rates             | Rates by authority and date with their legal source; exact amounts in whole paisa                                   |
 | FBR invoices          | Found out at submission      | Offline validation with FBR's own error codes                                                                       |
@@ -363,6 +365,31 @@ Returns `null` for invalid phone numbers.
 ---
 
 ## IBAN Utilities
+
+### accountToIban()
+
+New in 2.9.0. Turns the account number a customer sees on their cheque book or banking app into the IBAN, for the banks whose rule is known. SadaPay and NayaPay take the mobile number.
+
+```ts
+accountToIban(bankCode: string, account: string, options?: { branch?: string }): AccountToIbanResult
+```
+
+Examples:
+
+```ts
+accountToIban('ALFH', '0123-4567890123');
+// { ok: true, iban: 'PK60ALFH0123004567890123', bban: '0123004567890123', bankCode: 'ALFH', evidence: 'tested' }
+
+accountToIban('MEZN', '1234567890', { branch: '0101' }).ok;
+// true (a 10-digit Meezan number needs the branch code)
+
+accountToIban('HABB', '1234567890123');
+// { ok: false, reason: 'length', message: 'We expect 14 digits for this bank. …', ibanTool: null }
+```
+
+Each bank fills the 16-character account part of the IBAN its own way, so every bank has its own rule, and only the account-number lengths a rule is proven for are converted. A wrong rule would still give an IBAN with valid check digits, for someone else's account. Each rule says what it rests on: `official` (the bank's own IBAN page), `tested` (real accounts checked against the IBAN in the bank's app) or `published` (IBANs charities publish for donations); `getIbanRules()` lists them. JazzCash, Easypaisa and Habib Metropolitan IBANs can't be worked out from the number and return `not_convertible`. The result is a calculation, not a check that the account exists: confirm the IBAN before sending money. Rules and evidence: [DATA.md](./DATA.md).
+
+---
 
 ### validateIBAN()
 

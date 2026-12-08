@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (2.9.0)
+
+### Added
+
+- `Iban::accountToIban($bankCode, $account, $branch = null)` turns an account
+  number (or a SadaPay or NayaPay mobile number) into the IBAN, bank by bank,
+  and refuses lengths a rule isn't proven for. Returns `AccountToIbanResult`.
+  `Iban::getIbanRules()` lists the rules and their evidence as `IbanRule`
+  objects (#113).
+
 ## 2.8.0
 
 Minor release: new datasets and dated sources. Every port gives the same

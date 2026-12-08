@@ -51,7 +51,7 @@ const MODULES = [
   [
     'iban',
     'iban',
-    'Validate IBANs; bank name, type and status (validateIBAN, getBankFromIBAN, getBankInfo, getBanks)',
+    'Account number to IBAN, bank by bank, with the evidence for each rule; validate IBANs; bank name, type and status (accountToIban, getIbanRules, validateIBAN, getBankFromIBAN, getBankInfo, getBanks)',
   ],
   [
     'raast',

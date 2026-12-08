@@ -28,6 +28,27 @@ internal static class Data
 
     internal sealed record CityEntry(string City, string Province);
 
+    /// <summary>One piece of an account-number rule: fixed text, the branch code, or a slice of the digits.</summary>
+    internal sealed record IbanRulePart(string? Text, bool Branch, int? From, int? To, int? Pad);
+
+    internal sealed record IbanRuleCase(IReadOnlyList<int> Lengths, bool Branch, IReadOnlyList<IbanRulePart> Parts);
+
+    internal sealed record IbanRuleEntry(
+        string Code,
+        string Input,
+        string Evidence,
+        string EvidenceNote,
+        string? SourceUrl,
+        string CheckedAt,
+        string? Format,
+        string? Rule,
+        string? Accepted,
+        string? Example,
+        string? IbanTool,
+        IReadOnlyList<IbanRuleCase> Cases,
+        string? BranchHelp,
+        string? Reason);
+
     internal sealed record DistrictEntry(string District, string Province);
 
     internal sealed record DivisionEntry(string Division, string Province, IReadOnlyList<string> Districts);
@@ -124,6 +145,23 @@ internal static class Data
                     Str(ss, "checkedAt")!)
                 : null,
             Str(e, "swiftReason"))));
+
+    private static readonly Lazy<IReadOnlyList<IbanRuleEntry>> IbanRulesLazy = new(() =>
+        Array("iban-rules.json", e => new IbanRuleEntry(
+            Str(e, "code")!, Str(e, "input")!, Str(e, "evidence")!, Str(e, "evidenceNote")!, Str(e, "sourceUrl"),
+            Str(e, "checkedAt")!, Str(e, "format"), Str(e, "rule"), Str(e, "accepted"), Str(e, "example"),
+            Str(e, "ibanTool"),
+            e.TryGetProperty("cases", out var cases) && cases.ValueKind == JsonValueKind.Array
+                ? cases.EnumerateArray().Select(c => new IbanRuleCase(
+                    c.GetProperty("lengths").EnumerateArray().Select(n => n.GetInt32()).ToArray(),
+                    c.TryGetProperty("branch", out var b) && b.ValueKind == JsonValueKind.True,
+                    c.GetProperty("parts").EnumerateArray().Select(part => new IbanRulePart(
+                        Str(part, "text"),
+                        part.TryGetProperty("branch", out var pb) && pb.ValueKind == JsonValueKind.True,
+                        (int?)Long(part, "from"), (int?)Long(part, "to"), (int?)Long(part, "pad"))).ToArray()))
+                    .ToArray()
+                : [],
+            Str(e, "branchHelp"), Str(e, "reason"))));
 
     private static readonly Lazy<IReadOnlyList<CityEntry>> CitiesLazy = new(() =>
         Array("cities.json", e => new CityEntry(Str(e, "city")!, Str(e, "province")!)));
@@ -265,6 +303,8 @@ internal static class Data
     internal static IReadOnlyList<AreaCodeEntry> AreaCodes => AreaCodesLazy.Value;
 
     internal static IReadOnlyList<BankEntry> Banks => BanksLazy.Value;
+
+    internal static IReadOnlyList<IbanRuleEntry> IbanRules => IbanRulesLazy.Value;
 
     internal static IReadOnlyList<CityEntry> Cities => CitiesLazy.Value;
 

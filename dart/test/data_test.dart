@@ -15,6 +15,7 @@ import 'package:pakdatakit/src/data/districts.g.dart';
 import 'package:pakdatakit/src/data/divisions.g.dart';
 import 'package:pakdatakit/src/data/fbr_sale_types.g.dart';
 import 'package:pakdatakit/src/data/holidays.g.dart';
+import 'package:pakdatakit/src/data/iban_rules.g.dart';
 import 'package:pakdatakit/src/data/income_tax_slabs.g.dart';
 import 'package:pakdatakit/src/data/manifest.g.dart';
 import 'package:pakdatakit/src/data/networks.g.dart';
@@ -36,6 +37,7 @@ const Map<String, Object> embedded = {
   'divisions.json': divisionsJson,
   'fbr-sale-types.json': fbrSaleTypesJson,
   'holidays.json': holidaysJson,
+  'iban-rules.json': ibanRulesJson,
   'income-tax-slabs.json': incomeTaxSlabsJson,
   'manifest.json': manifestJson,
   'networks.json': networksJson,

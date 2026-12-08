@@ -7,9 +7,21 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 from ._data import load
-from ._internal.normalize import strip_separators
+from ._internal.js import trim
+from ._internal.normalize import strip_separators, to_ascii_digits
 
-__all__ = ["BankInfo", "BankSwiftSource", "validate_iban", "get_bank_from_iban", "get_bank_info", "get_banks"]
+__all__ = [
+    "AccountToIbanResult",
+    "BankInfo",
+    "BankSwiftSource",
+    "IbanRule",
+    "account_to_iban",
+    "get_bank_from_iban",
+    "get_bank_info",
+    "get_banks",
+    "get_iban_rules",
+    "validate_iban",
+]
 
 _PK_IBAN_PATTERN = re.compile(r"PK[0-9]{2}[A-Z]{4}[A-Z0-9]{16}\Z")
 _BANK_CODE = re.compile(r"[A-Z]{4}\Z")
@@ -166,3 +178,224 @@ def get_banks() -> List[BankInfo]:
     ``[b for b in get_banks() if b.active and not b.alias_of]``.
     """
     return list(_banks())
+
+
+# ---------------------------------------------------------------------------
+# Account number -> IBAN
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class IbanRule:
+    """One bank's rule for turning an account number into an IBAN (see :func:`get_iban_rules`)."""
+
+    #: 4-letter IBAN bank code, as in :func:`get_bank_info`.
+    code: str
+    #: ``account`` (the account number), ``mobile`` (a wallet that uses the
+    #: mobile number) or ``none`` (the IBAN can't be worked out; see ``reason``).
+    input: str
+    #: ``False`` when the IBAN can't be worked out from the number.
+    convertible: bool
+    #: ``official`` (the bank's own IBAN page or generator), ``tested`` (real
+    #: accounts checked against the IBAN the bank's app shows) or ``published``
+    #: (account numbers and IBANs that organisations publish for donations).
+    evidence: str
+    #: What the evidence is, in one sentence.
+    evidence_note: str
+    #: The bank's own page for the rule, or ``None``.
+    source_url: Optional[str]
+    #: When the rule was last checked (YYYY-MM-DD).
+    checked_at: str
+    #: What the customer sees, e.g. "14 digits: the 4-digit branch code and ...".
+    format: Optional[str]
+    #: The rule in one sentence.
+    rule: Optional[str]
+    #: The lengths that are converted, in words, e.g. "14 digits".
+    accepted: Optional[str]
+    #: A made-up account number in the bank's format.
+    example: Optional[str]
+    #: ``True`` when a shorter account number also needs the branch code (Meezan).
+    needs_branch: bool
+    #: Why the IBAN can't be worked out (``convertible`` is ``False``), otherwise ``None``.
+    reason: Optional[str]
+    #: The bank's own IBAN generator, where it has one.
+    iban_tool: Optional[str]
+
+
+@dataclass(frozen=True)
+class AccountToIbanResult:
+    """The result of :func:`account_to_iban`.
+
+    When ``ok`` is ``True``, ``iban``, ``bban``, ``bank_code`` and ``evidence``
+    are set. When it is ``False``, ``reason`` is one of ``unknown_bank``,
+    ``empty``, ``not_digits``, ``already_iban``, ``need_branch``, ``length`` or
+    ``not_convertible``, ``message`` is a sentence to show the user and
+    ``iban_tool`` is the bank's own IBAN generator, where it has one.
+    """
+
+    ok: bool
+    #: The IBAN, 24 characters without spaces.
+    iban: Optional[str] = None
+    #: The 16-character account part of the IBAN (characters 9-24).
+    bban: Optional[str] = None
+    bank_code: Optional[str] = None
+    #: ``official``, ``tested`` or ``published`` (see :class:`IbanRule`).
+    evidence: Optional[str] = None
+    reason: Optional[str] = None
+    message: Optional[str] = None
+    iban_tool: Optional[str] = None
+
+
+_rule_entries: Optional[Dict[str, Dict[str, Any]]] = None
+
+_DIGITS = re.compile(r"\+?[0-9]+\Z")
+_STARTS_PK = re.compile(r"[Pp][Kk]")
+_BRANCH = re.compile(r"[0-9]{4}\Z")
+
+
+def _iban_rule_entries() -> Dict[str, Dict[str, Any]]:
+    global _rule_entries
+    if _rule_entries is None:
+        _rule_entries = {entry["code"]: entry for entry in load("iban-rules.json")}
+    return _rule_entries
+
+
+def _to_iban_rule(entry: Dict[str, Any]) -> IbanRule:
+    return IbanRule(
+        code=entry["code"],
+        input=entry["input"],
+        convertible=entry["input"] != "none",
+        evidence=entry["evidence"],
+        evidence_note=entry["evidenceNote"],
+        source_url=entry["sourceUrl"],
+        checked_at=entry["checkedAt"],
+        format=entry.get("format"),
+        rule=entry.get("rule"),
+        accepted=entry.get("accepted"),
+        example=entry.get("example"),
+        needs_branch=any(case.get("branch") is True for case in entry.get("cases", [])),
+        reason=entry.get("reason"),
+        iban_tool=entry["ibanTool"],
+    )
+
+
+def get_iban_rules() -> List[IbanRule]:
+    """Lists the banks and wallets :func:`account_to_iban` knows, sorted by
+    code: each one's rule, the evidence for it, and the banks whose IBAN can't
+    be worked out from the account number (``convertible`` is ``False``).
+    """
+    return sorted((_to_iban_rule(e) for e in _iban_rule_entries().values()), key=lambda r: r.code)
+
+
+def _assemble_iban(code: str, bban: str) -> str:
+    """ISO 13616 check digits for PK + bank code + account part."""
+    check = 98 - _mod97(_expand(code + bban + "PK00"))
+    return "PK" + str(check).zfill(2) + code + bban
+
+
+def _slice_part(digits: str, part: Dict[str, Any]) -> str:
+    text = digits[part.get("from", 0) : part.get("to")]
+    pad = part.get("pad")
+    return text.rjust(pad, "0") if pad else text
+
+
+def _national_mobile(digits: str) -> Optional[str]:
+    """A mobile number as 10 digits starting with 3, or ``None``."""
+    if len(digits) == 12 and digits.startswith("923"):
+        return digits[2:]
+    if len(digits) == 11 and digits.startswith("03"):
+        return digits[1:]
+    if len(digits) == 10 and digits.startswith("3"):
+        return digits
+    return None
+
+
+def _failure(reason: str, message: str, iban_tool: Optional[str] = None) -> AccountToIbanResult:
+    return AccountToIbanResult(ok=False, reason=reason, message=message, iban_tool=iban_tool)
+
+
+def account_to_iban(bank_code: str, account: str, branch: Optional[str] = None) -> AccountToIbanResult:
+    """Works out the IBAN from the account number a customer sees on their
+    cheque book or banking app, for the banks whose rule is known (see
+    :func:`get_iban_rules`). SadaPay and NayaPay take the mobile number.
+
+    Each bank fills the IBAN from its account numbers in its own way, so every
+    bank has its own rule, and only the account-number lengths a rule is
+    proven for are converted. Any other length is refused: a wrong rule would
+    still give an IBAN that passes :func:`validate_iban`, for someone else's
+    account. This is a calculation, not verification that the account exists
+    or belongs to anyone: confirm the IBAN with the account holder or the bank
+    before sending money.
+
+    Spaces, dashes, dots and slashes are ignored, and Urdu digits are read.
+
+    >>> account_to_iban("MEZN", "0101 1234567890").iban
+    'PK39MEZN0001011234567890'
+    >>> account_to_iban("MEZN", "1234567890", branch="0101").ok
+    True
+    >>> account_to_iban("ALFH", "0123-4567890123").bban
+    '0123004567890123'
+    >>> account_to_iban("HABB", "1234567890123").reason
+    'length'
+
+    :param bank_code: 4-letter IBAN bank code, such as ``MEZN`` (see :func:`get_banks`)
+    :param account: The account number, or the mobile number for SadaPay and NayaPay
+    :param branch: The 4-digit branch code, for a 10-digit Meezan account number
+    :returns: The IBAN, or the reason it can't be worked out
+    """
+    entry = _iban_rule_entries().get(trim(bank_code).upper())
+    if entry is None:
+        return _failure(
+            "unknown_bank",
+            "There is no account-number rule for this bank. Copy the IBAN from the banking app or cheque book.",
+        )
+    if entry["input"] == "none":
+        return _failure("not_convertible", entry.get("reason") or "", entry["ibanTool"])
+    mobile_input = entry["input"] == "mobile"
+    text = strip_separators(to_ascii_digits(account))
+    if text == "":
+        return _failure(
+            "empty",
+            "Enter the mobile number of the account." if mobile_input else "Enter the account number.",
+        )
+    if not _DIGITS.match(text):
+        if _STARTS_PK.match(text):
+            return _failure("already_iban", "That is already an IBAN.")
+        return _failure(
+            "not_digits",
+            "Enter only the digits of the mobile number."
+            if mobile_input
+            else "Enter only the digits of the account number.",
+        )
+    digits = text[1:] if text.startswith("+") else text
+    if mobile_input:
+        mobile = _national_mobile(digits)
+        if mobile is None:
+            return _failure("length", "Enter the mobile number of the account, like 0300 1234567.")
+        digits = mobile
+    match = next((c for c in entry.get("cases", []) if len(digits) in c["lengths"]), None)
+    if match is None:
+        return _failure(
+            "length",
+            f"We expect {entry.get('accepted')} for this bank. "
+            "Copy the IBAN from the banking app or cheque book instead.",
+            entry["ibanTool"],
+        )
+    branch_digits = strip_separators(to_ascii_digits(branch or ""))
+    if match.get("branch") and not _BRANCH.match(branch_digits):
+        return _failure("need_branch", entry.get("branchHelp") or "", entry["ibanTool"])
+    bban = "".join(
+        part["text"]
+        if "text" in part
+        else branch_digits
+        if part.get("branch")
+        else _slice_part(digits, part)
+        for part in match["parts"]
+    ).rjust(16, "0")
+    return AccountToIbanResult(
+        ok=True,
+        iban=_assemble_iban(entry["code"], bban),
+        bban=bban,
+        bank_code=entry["code"],
+        evidence=entry["evidence"],
+    )

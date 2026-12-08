@@ -161,6 +161,34 @@ def test_bank_info() -> None:
         pdk.number_to_words(5, language="fr")
 
 
+def test_account_to_iban() -> None:
+    alfalah = pdk.account_to_iban("ALFH", "0123-4567890123")
+    assert isinstance(alfalah, pdk.AccountToIbanResult)
+    assert (alfalah.ok, alfalah.bban, alfalah.bank_code) == (True, "0123004567890123", "ALFH")
+    assert alfalah.iban == "PK60ALFH0123004567890123" and pdk.validate_iban(alfalah.iban)
+    assert alfalah.reason is None and alfalah.message is None
+
+    meezan = pdk.account_to_iban(" mezn ", "1234567890")
+    assert (meezan.ok, meezan.reason) == (False, "need_branch") and meezan.message
+    with_branch = pdk.account_to_iban("MEZN", "1234567890", branch="0101")
+    assert with_branch.iban == pdk.account_to_iban("MEZN", "0101 1234567890").iban == "PK39MEZN0001011234567890"
+
+    sadapay = {pdk.account_to_iban("SADA", n).iban for n in ("+92 300 1234567", "03001234567", "3001234567")}
+    assert len(sadapay) == 1 and None not in sadapay
+    assert pdk.account_to_iban("SADA", "300123").reason == "length"
+
+    refused = pdk.account_to_iban("HABB", "1234567890123")
+    assert (refused.ok, refused.reason, refused.iban) == (False, "length", None)
+    assert refused.message.startswith("We expect 14 digits")
+    assert pdk.account_to_iban("ZZZZ", "123").reason == "unknown_bank"
+    assert pdk.account_to_iban("HABB", "PK36SCBL0000001123456702").reason == "already_iban"
+
+    rules = pdk.get_iban_rules()
+    assert [r.code for r in rules] == sorted(r.code for r in rules)
+    assert all(isinstance(r, pdk.IbanRule) for r in rules)
+    assert any(r.needs_branch for r in rules) and any(not r.convertible for r in rules)
+
+
 def test_score_address() -> None:
     result = pdk.score_address(
         "House 12, Street 4, Block B, Gulberg III, near Liberty Market, Lahore 54660"

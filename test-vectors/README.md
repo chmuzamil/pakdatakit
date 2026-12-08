@@ -9,21 +9,21 @@ port replays them and fails on any difference.
 
 <!-- vectors:count -->
 
-42,399 vectors in 31 files:
+42,694 vectors in 31 files:
 
 - `address.json`: 870
 - `bills.json`: 354
 - `cnic.json`: 757
 - `courier.json`: 1,670
-- `data-info.json`: 23
+- `data-info.json`: 24
 - `data-version.json`: 1
-- `docs-examples.json`: 157
+- `docs-examples.json`: 158
 - `fbr-invoice.json`: 190
 - `format.json`: 1,040
 - `geo.json`: 4,583
 - `hijri.json`: 2,222
 - `holidays.json`: 214
-- `iban.json`: 514
+- `iban.json`: 807
 - `incometax.json`: 1,469
 - `input.json`: 1,302
 - `networks.json`: 242

@@ -13,6 +13,7 @@ const json = (file: string) => JSON.parse(readFileSync(join(root, 'data', file),
 const n = (x: number) => x.toLocaleString('en-US');
 
 const banks = json('banks.json') as { swift: string | null; website: string | null }[];
+const ibanRules = json('iban-rules.json') as { input: string }[];
 const withholding = json('withholding-rates.json') as { taxYear: number }[];
 const whtYears = [...new Set(withholding.map((r) => r.taxYear))].sort();
 const zakat = json('zakat-nisab.json') as { zakatYear: number }[];
@@ -55,6 +56,7 @@ const AREAS: { id: string; name: string; what: string; facts: string[]; guide: s
     name: 'Banks and payments',
     what: 'IBANs, bank details and Raast QR codes.',
     facts: [
+      `Account number to IBAN for ${ibanRules.filter((r) => r.input !== 'none').length} banks and wallets`,
       `${banks.length} bank codes, ${banks.filter((b) => b.website).length} websites, ${banks.filter((b) => b.swift).length} SWIFT/BIC codes`,
       'Raast QR: make and read, as banking apps scan it',
       'Amounts like 1,50,000 or 1.5 lakh, and in words',

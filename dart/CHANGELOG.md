@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (2.9.0)
+
+### Added
+
+- `accountToIban(bankCode, account, {branch})` turns an account number (or a
+  SadaPay or NayaPay mobile number) into the IBAN, bank by bank, and refuses
+  lengths a rule isn't proven for. Returns `AccountToIbanResult` with `ok`,
+  `iban`, `bban`, `bankCode`, `evidence`, or `reason` (`AccountToIbanError`),
+  `message` and `ibanTool`. `getIbanRules()` lists the rules and their
+  evidence (#113).
+
 ## 2.8.0
 
 Feature release. Every port gives the same results on the shared test

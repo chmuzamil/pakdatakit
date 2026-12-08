@@ -1,0 +1,37 @@
+---
+/** Call to action for raast-qr.com/iban/, the no-code account number → IBAN converter. */
+import CtaCard from './CtaCard.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = 'Just need your own IBAN?',
+  description = 'Turn your account number into an IBAN at raast-qr.com, bank by bank, in your browser. No code needed.',
+} = Astro.props;
+---
+
+<CtaCard
+  title={title}
+  description={description}
+  href="https://raast-qr.com/iban/"
+  button="Account number to IBAN"
+  label="Account number to IBAN converter"
+>
+  <svg
+    class="pdk-cta-glyph"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M3 9.5 12 4l9 5.5" />
+    <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8" />
+    <path d="M3 20h18" />
+  </svg>
+</CtaCard>

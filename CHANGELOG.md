@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Find phones and IBANs in text, and redact personal data (#120).**
+  - `findPhones(text, { types })` finds every Pakistani telephone number in
+    free text (mobile, landline, UAN, toll-free, premium), as written, with
+    its type, national format, E.164, area code and offsets. Built on
+    `analyzeNumber`; landlines and service numbers need a trunk `0` or the
+    country code.
+  - `findIBANs(text)` finds Pakistani IBANs, unbroken or spaced, any case,
+    with the compact and grouped forms, bank code, `valid` checksum flag and
+    offsets.
+  - New module `pakdatakit/privacy`: `redactPII(text, options)` removes
+    CNICs, phone numbers, IBANs and email addresses in one pass, with labels
+    (`[CNIC]`, `[phone]`, `[IBAN]`, `[email]`) or a character mask, and
+    counts each kind.
+  - In every port, with shared test vectors.
+
 ## 2.10.0
 
 Feature release: `parseAmount` reads million, billion, arab and kharab.

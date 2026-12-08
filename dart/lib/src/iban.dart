@@ -830,3 +830,127 @@ AccountToIbanResult accountToIban(
     evidence: IbanRuleEvidence.fromValue(entry['evidence']! as String),
   );
 }
+
+/// What may separate the characters of an IBAN written in free text: spaces,
+/// or a hyphen with spaces around it.
+const String _ibanSep = r'(?:[ \t]+|[ \t]*-[ \t]*)?';
+
+/// `PK`, two check digits, the four-letter bank code and 16 more letters or
+/// digits, in any case, with separators between any characters, and no
+/// letter or digit touching either end.
+final RegExp _ibanInText = RegExp(
+  '(?<![A-Za-z0-9])[Pp]$_ibanSep[Kk]'
+  '(?:$_ibanSep[0-9]){2}(?:$_ibanSep[A-Za-z]){4}'
+  '(?:$_ibanSep[0-9A-Za-z]){16}(?![A-Za-z0-9])',
+);
+final RegExp _ibanSeparator = RegExp(r'[ \t-]');
+final RegExp _fourChars = RegExp('.{1,4}');
+
+/// A Pakistani IBAN that [findIBANs] found in free text.
+class IbanMatch {
+  /// Creates an IBAN match.
+  const IbanMatch({
+    required this.raw,
+    required this.iban,
+    required this.formatted,
+    required this.bankCode,
+    required this.valid,
+    required this.start,
+    required this.end,
+  });
+
+  /// The text as written, e.g. `pk36 scbl 0000 0011 2345 6702`.
+  final String raw;
+
+  /// The 24 characters, upper case, no spaces: `PK36SCBL0000001123456702`.
+  final String iban;
+
+  /// In groups of four: `PK36 SCBL 0000 0011 2345 6702`.
+  final String formatted;
+
+  /// The four-letter bank code, e.g. `SCBL`.
+  final String bankCode;
+
+  /// Whether the check digits are right (ISO 13616 mod-97), as in
+  /// [validateIBAN].
+  final bool valid;
+
+  /// Offset of the first character in the text (UTF-16 code units, the
+  /// index `String.substring` takes).
+  final int start;
+
+  /// Offset just after the last character (UTF-16 code units), so
+  /// `text.substring(start, end) == raw`.
+  final int end;
+
+  /// JSON form, with the same keys as the npm package.
+  Map<String, Object?> toJson() => {
+        'raw': raw,
+        'iban': iban,
+        'formatted': formatted,
+        'bankCode': bankCode,
+        'valid': valid,
+        'start': start,
+        'end': end,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is IbanMatch &&
+      other.raw == raw &&
+      other.iban == iban &&
+      other.formatted == formatted &&
+      other.bankCode == bankCode &&
+      other.valid == valid &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode =>
+      Object.hash(raw, iban, formatted, bankCode, valid, start, end);
+
+  @override
+  String toString() => 'IbanMatch${toJson()}';
+}
+
+/// Finds Pakistani IBANs in free text, such as a chat message, a payment
+/// screenshot's text or a support ticket.
+///
+/// An IBAN is `PK`, two digits, four letters and 16 letters or digits, in
+/// any case. It may be written unbroken or with spaces (or a hyphen) between
+/// any characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must not touch
+/// another letter or digit at either end. Each match says whether its
+/// checksum is `valid`; an IBAN with a typo is still returned, because it is
+/// still someone's account (useful when masking text). Filter on `valid` to
+/// keep only IBANs that pass [validateIBAN]. A line break never joins
+/// characters.
+///
+/// Offsets are UTF-16 code units, so `text.substring(m.start, m.end)` is
+/// `m.raw`.
+///
+/// ```dart
+/// findIBANs('Send to PK36 SCBL 0000 0011 2345 6702 today');
+/// // [IbanMatch(raw: PK36 SCBL 0000 0011 2345 6702,
+/// //   iban: PK36SCBL0000001123456702,
+/// //   formatted: PK36 SCBL 0000 0011 2345 6702, bankCode: SCBL,
+/// //   valid: true, start: 8, end: 37)]
+/// ```
+///
+/// Returns the matches in order, or an empty list. Never throws.
+List<IbanMatch> findIBANs(String text) => [
+      for (final match in _ibanInText.allMatches(text))
+        _toIbanMatch(match[0]!, match.start),
+    ];
+
+IbanMatch _toIbanMatch(String raw, int start) {
+  final iban = raw.replaceAll(_ibanSeparator, '').toUpperCase();
+  return IbanMatch(
+    raw: raw,
+    iban: iban,
+    formatted: [for (final m in _fourChars.allMatches(iban)) m[0]!].join(' '),
+    bankCode: iban.substring(4, 8),
+    valid: validateIBAN(iban),
+    start: start,
+    end: start + raw.length,
+  );
+}

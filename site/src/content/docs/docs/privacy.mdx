@@ -1,0 +1,72 @@
+---
+title: Redact personal data
+description: Remove CNIC numbers, Pakistani phone numbers, IBANs and email addresses from logs, error reports and support tickets in one call, offline.
+head:
+  - tag: title
+    content: 'Redact CNIC, phone, IBAN and email from text | PakDataKit'
+---
+
+import LangTabs from '../../../components/LangTabs.astro';
+
+`import { redactPII } from 'pakdatakit/privacy'`
+
+One call removes the personal data Pakistani apps handle most: CNIC numbers, phone numbers of every kind, IBANs and email addresses. Use it on log lines, error reports, analytics events and support tickets before they are stored or sent anywhere. It runs offline and makes no network call.
+
+:::caution[A safety net, not a guarantee]
+`redactPII()` removes what the finders recognise, and no more. Names, street addresses and numbers written in other forms stay. Keep personal data out of logs in the first place, and use this as the last line of defence.
+:::
+
+## Examples
+
+<LangTabs module="privacy" />
+
+## Reference
+
+### redactPII()
+
+```ts
+function redactPII(
+  text: string,
+  options?: {
+    types?: ('cnic' | 'phone' | 'iban' | 'email')[]; // default: all four
+    style?: 'label' | 'mask'; // default 'label'
+    labels?: { cnic?: string; phone?: string; iban?: string; email?: string };
+    mask?: string; // with style 'mask'; default 'X'
+    acrossLines?: boolean; // CNICs over several lines; default false
+  },
+): {
+  text: string;
+  counts: { cnic: number; phone: number; iban: number; email: number };
+  count: number;
+};
+```
+
+**Returns** the text with every item found replaced, how many of each kind, and the total. It never throws; a value that is not a string gives an empty text and zero counts.
+
+What it finds:
+
+| Kind    | Found by                                             | Label     |
+| ------- | ---------------------------------------------------- | --------- |
+| `cnic`  | [`findCNICs()`](/docs/cnic/#findcnics)               | `[CNIC]`  |
+| `phone` | [`findPhones()`](/docs/numbers/#findphones)          | `[phone]` |
+| `iban`  | [`findIBANs()`](/docs/iban/#findibans), valid or not | `[IBAN]`  |
+| `email` | letters, digits and `._%+-`, `@`, a domain           | `[email]` |
+
+With `style: 'label'` (the default), each item becomes its label; change any label with `labels`. With `style: 'mask'`, each letter and digit becomes `mask` and the separators stay, so `0300-1234567` becomes `XXXX-XXXXXXX`; an IBAN keeps its leading `PK`.
+
+When two items overlap, an email wins over an IBAN, an IBAN over a CNIC, and a CNIC over a phone number, so `03001234567@example.com` is one email.
+
+**Caveats.**
+
+- It inherits each finder's limits. `findCNICs()` is loose on purpose and also masks other 13-digit numbers that start with 1-8; `findPhones()` can match a run of digits that happens to form a valid number.
+- An IBAN with a wrong check digit is still removed: it is still someone's account.
+- Email addresses are ASCII only.
+
+**Related:** [`maskCNICs()`](/docs/cnic/#maskcnics) for CNICs alone.
+
+## Related
+
+- [CNIC](/docs/cnic/): validate, find and mask CNIC numbers.
+- [Numbers](/docs/numbers/): landlines, UAN and toll-free numbers, and `findPhones()`.
+- [IBAN](/docs/iban/): validate IBANs, and `findIBANs()`.
+- [API reference](/api/typescript/privacy/)

@@ -69,7 +69,7 @@ Every module is in every port unless noted. In npm, each is also a subpath impor
 
 | Area                     | What it covers                                                                                                                                                                                                                                 | npm modules                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| **Identity**             | CNIC validation with province and gender, passports, vehicle registration plates                                                                                                                                                               | `cnic`, `passport`, `vehicle`                                             |
+| **Identity**             | CNIC validation with province and gender, passports, vehicle registration plates; finding phones and IBANs in text and redacting personal data from logs                                                                                       | `cnic`, `passport`, `vehicle`, `privacy`                                  |
 | **Phone**                | Mobile numbers and their original network, landline, UAN, toll-free and premium numbers, WhatsApp links, phone risk signals for cash on delivery                                                                                               | `phone`, `networks`, `numbers`, `whatsapp`, `quality`                     |
 | **Banking and payments** | Account number to IBAN (bank by bank), IBAN checksum and bank lookup, Raast QR codes (create, parse, validate), electricity and gas bill references, PKR and lakh/crore formatting, amounts in words; JazzCash secure hash in `pakdatakit-pay` | `iban`, `raast`, `bills`, `format`, `words`                               |
 | **Tax and FBR**          | NTN and STRN, federal and provincial sales tax rates, salary income tax (tax years 2020 to 2027), FBR Digital Invoicing build and offline validation                                                                                           | `tax`, `salestax`, `incometax`, `fbr-invoice`                             |
@@ -262,6 +262,24 @@ Digits are read in groups; groups may be joined by any run of spaces or tabs, or
 
 ---
 
+### redactPII()
+
+`import { redactPII } from 'pakdatakit/privacy'`
+
+Removes CNICs, Pakistani phone numbers of every kind, IBANs (valid or not) and email addresses from text in one pass: for logs, error reports and support tickets.
+
+```ts
+redactPII('CNIC 35202-1234567-1, call 0300-1234567, mail ali.k@example.com');
+// { text: 'CNIC [CNIC], call [phone], mail [email]',
+//   counts: { cnic: 1, phone: 1, iban: 0, email: 1 }, count: 3 }
+redactPII('call 0300-1234567', { style: 'mask' }).text; // 'call XXXX-XXXXXXX'
+redactPII(text, { types: ['cnic', 'iban'], labels: { cnic: '<id>' } });
+```
+
+Where two items overlap, an email wins over an IBAN, an IBAN over a CNIC and a CNIC over a phone number. It removes what the finders recognise and nothing more: a safety net, not a guarantee.
+
+---
+
 ## Phone Utilities
 
 ### validatePhone()
@@ -407,6 +425,18 @@ validateIBAN('PK36SCBL0000001123456702');
 
 validateIBAN('PK37SCBL0000001123456702');
 // false
+```
+
+---
+
+### findIBANs()
+
+Finds Pakistani IBANs in free text, unbroken or spaced, any case, and says whether each checksum is valid.
+
+```ts
+findIBANs('Send to pk36 scbl 0000 0011 2345 6702 today');
+// [{ raw: 'pk36 scbl 0000 0011 2345 6702', iban: 'PK36SCBL0000001123456702',
+//    formatted: 'PK36 SCBL 0000 0011 2345 6702', bankCode: 'SCBL', valid: true, start: 8, end: 37 }]
 ```
 
 ---
@@ -563,6 +593,19 @@ validateLandline('021-111-123-456'); // false: a UAN
 validateLandline('021-111-123-456', { services: true }); // true: UAN, toll-free or premium
 getAreaCode('Mardan'); // '0937'
 ```
+
+### findPhones()
+
+Finds every Pakistani telephone number in free text, with its type, national format, E.164, area code and position.
+
+```ts
+findPhones('Call 0300-1234567 or (042) 3576 1234');
+// [{ raw: '0300-1234567', type: 'mobile', formatted: '0300-1234567', e164: '+923001234567', areaCode: null, start: 5, end: 17 },
+//  { raw: '(042) 3576 1234', type: 'landline', formatted: '042-35761234', e164: '+924235761234', areaCode: '042', start: 21, end: 36 }]
+findPhones(text, { types: ['mobile'] });
+```
+
+Digits are read in groups joined by spaces or one mark (dash, dot, slash or bracket); at each group the longest run of whole groups that is a valid number wins. Mobiles are found with or without the leading `0`; landlines and service numbers need `0`, `92`, `0092` or `+92`. A number touching a letter or another digit is skipped, so numbers inside CNICs and IBANs don't match.
 
 ---
 

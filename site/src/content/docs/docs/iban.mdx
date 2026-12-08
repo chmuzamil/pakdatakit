@@ -117,6 +117,28 @@ function validateIBAN(iban: string): boolean;
 
 **Related:** [`getBankFromIBAN()`](#getbankfromiban), the [IBAN checker](/tools/iban/).
 
+### findIBANs()
+
+```ts
+function findIBANs(text: string): IbanMatch[];
+
+interface IbanMatch {
+  raw: string; // as written, e.g. 'pk36 scbl 0000 0011 2345 6702'
+  iban: string; // 'PK36SCBL0000001123456702'
+  formatted: string; // 'PK36 SCBL 0000 0011 2345 6702'
+  bankCode: string; // 'SCBL'
+  valid: boolean; // the mod-97 checksum is right
+  start: number; // offset of the first character
+  end: number; // offset just after the last one
+}
+```
+
+**Parameters.** `text`: any text, such as a chat message or the text of a payment screenshot.
+
+**Returns** every Pakistani IBAN in the text, in order, or `[]`: `PK`, two digits, four letters and 16 letters or digits, in any case, unbroken or with spaces (or a hyphen) between any characters. It must not touch another letter or digit at either end. An IBAN with a typo is still returned with `valid: false`, because it is still someone's account; filter on `valid` to keep only IBANs that pass [`validateIBAN()`](#validateiban). A line break never joins characters. It never throws.
+
+**Related:** [`redactPII()`](/docs/privacy/#redactpii) removes the IBANs it finds.
+
 ### getBankFromIBAN()
 
 ```ts

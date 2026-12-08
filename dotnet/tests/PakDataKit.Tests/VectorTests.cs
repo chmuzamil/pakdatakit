@@ -510,6 +510,26 @@ public sealed class VectorTests(ITestOutputHelper output)
         };
     }
 
+    /// <summary>A TypeScript string union value ("toll-free") as the .NET enum value (TollFree).</summary>
+    private static T EnumValue<T>(object? value) where T : struct, Enum =>
+        Enum.GetValues<T>().Where(v => Kebab(v.ToString()) == value as string).Cast<T?>().FirstOrDefault()
+            ?? throw new Unrepresentable($"{Describe(value)} is not a {typeof(T).Name}");
+
+    /// <summary>
+    /// TypeScript's redactPII options: any style but "mask" is a label, and
+    /// labels that are not strings are ignored.
+    /// </summary>
+    private static RedactPiiOptions RedactOptions(Dictionary<string, object?> k) => new()
+    {
+        Types = k.GetValueOrDefault("types") is List<object?> types ? types.Select(EnumValue<PiiType>).ToArray() : null,
+        Style = k.GetValueOrDefault("style") is "mask" ? RedactStyle.Mask : RedactStyle.Label,
+        Labels = k.GetValueOrDefault("labels") is Dictionary<string, object?> labels
+            ? labels.Where(p => p.Value is string).ToDictionary(p => EnumValue<PiiType>(p.Key), p => (string?)p.Value)
+            : null,
+        Mask = k.GetValueOrDefault("mask") as string,
+        AcrossLines = k.GetValueOrDefault("acrossLines") is true,
+    };
+
     private delegate object? Call(List<object?> a, Dictionary<string, object?> k);
 
     private static Call One(Func<string, object?> fn) => (a, _) => fn(Str(a[0]));
@@ -552,6 +572,8 @@ public sealed class VectorTests(ITestOutputHelper output)
         ["validateLandline"] = ["services"],
         ["maskCNICs"] = ["mask", "replacement", "acrossLines"],
         ["findCNICs"] = ["acrossLines"],
+        ["findPhones"] = ["types"],
+        ["redactPII"] = ["types", "style", "labels", "mask", "acrossLines"],
     };
 
     private static readonly Dictionary<string, Call> Functions = new()
@@ -593,6 +615,9 @@ public sealed class VectorTests(ITestOutputHelper output)
         ["getBankInfo"] = One(Iban.GetBankInfo),
         ["getBanks"] = (_, _) => Iban.GetBanks(),
         ["getIbanRules"] = (_, _) => Iban.GetIbanRules(),
+        ["findIBANs"] = (a, _) => Iban.FindAll(Loose(a[0])),
+        // TypeScript reads a text that is not a string as no text; .NET takes null.
+        ["redactPII"] = (a, k) => Privacy.RedactPii(Loose(a[0]), RedactOptions(k)),
         ["accountToIban"] = (a, k) => Iban.AccountToIban(Str(a[0]), Str(a[1]), OptStr(k.GetValueOrDefault("branch"))),
         ["getCityByPostalCode"] = One(Postal.GetCity),
         ["getPostalCode"] = One(Postal.GetCode),
@@ -659,6 +684,8 @@ public sealed class VectorTests(ITestOutputHelper output)
         ["validateVehiclePlate"] = One(v => VehiclePlate.Validate(v)),
         ["parseVehiclePlate"] = One(VehiclePlate.Parse),
         ["analyzeNumber"] = One(Numbers.Analyze),
+        ["findPhones"] = (a, k) => Numbers.FindAll(
+            Loose(a[0]), k.GetValueOrDefault("types") is List<object?> types ? types.Select(EnumValue<NumberType>).ToArray() : null),
         ["getNumberType"] = One(v => Numbers.GetNumberType(v)),
         // A phone that is not a string is invalid in TypeScript; .NET takes null.
         ["validateLandline"] = (a, k) =>

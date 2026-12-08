@@ -116,6 +116,42 @@ a file name such as `IMG_20261123_12345`, or two shorter numbers written
 together). `validate_cnic` stays strict.
 Both return `[]` or `MaskedText("", 0)` for a value that is not a string.
 
+`find_phones(text)` finds Pakistani telephone numbers in free text: mobiles,
+landlines, UANs, toll-free and premium-rate numbers, as `analyze_number`
+recognises them. Digit groups may be joined by spaces or by one mark (a dash,
+dot, slash or bracket), so `0300 1234567`, `+92 (300) 1234567`,
+`(042) 3576 1234` and `021.111.825.888` are found; a line break never joins
+groups. A number touching a letter or another digit is skipped. Landlines and
+service numbers need their `0`, `92`, `0092` or `+92`; mobiles and a bare
+`111-825-888` UAN do not. Each is a `PhoneMatch(raw, type, formatted, e164,
+area_code, start, end)`; `types=["mobile"]` limits the kinds found.
+
+`find_ibans(text)` finds Pakistani IBANs in free text, in any case, unbroken
+or with spaces or a hyphen between any characters
+(`PK36 SCBL 0000 0011 2345 6702`). Each is an `IbanMatch(raw, iban,
+formatted, bank_code, valid, start, end)`; an IBAN with a typo is still
+returned with `valid=False`, so filter on `valid` to keep only IBANs that pass
+`validate_iban`.
+
+`redact_pii(text)` removes CNICs (as `find_cnics` finds them), phone numbers
+(`find_phones`), IBANs (`find_ibans`) and email addresses from free text in
+one pass, for logs, error reports and support tickets. Each is replaced with
+`[CNIC]`, `[phone]`, `[IBAN]` or `[email]` (change them with
+`labels={"phone": "<tel>"}`), or with `style="mask"` each letter and digit
+becomes `mask` (default `"X"`) and the separators stay; an IBAN keeps its
+`PK`. Where two overlap, an email wins over an IBAN, an IBAN over a CNIC and a
+CNIC over a phone number. `types=["cnic", "email"]` limits the kinds removed
+and `across_lines=True` finds CNICs across line breaks. It returns
+`RedactedText(text, counts, count)`. It finds what the finders find and no
+more: it is a safety net, not a guarantee. All three return empty results for
+a value that is not a string.
+
+```python
+pdk.redact_pii("CNIC 35202-1234567-1, call 0300-1234567, a@b.pk").text
+# 'CNIC [CNIC], call [phone], [email]'
+pdk.redact_pii("0300-1234567", style="mask").text  # 'XXXX-XXXXXXX'
+```
+
 `validate_landline(phone)` accepts fixed-line numbers only; with
 `services=True` it also accepts UAN (`021-111-123-456`, `111-123-456`),
 toll-free (`0800-12345`, `0800-005000`: `800` and five or six digits) and premium-rate

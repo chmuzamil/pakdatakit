@@ -201,6 +201,7 @@ export default defineConfig({
               ['Urdu text', 'text'],
               ['Hijri dates', 'hijri'],
               ['Public holidays', 'holidays'],
+              ['Redact personal data', 'privacy'],
             ]),
             guides('Forms', [
               ['As-you-type input', 'input'],

@@ -27,6 +27,7 @@ use PakDataKit\Passport;
 use PakDataKit\Phone;
 use PakDataKit\Population;
 use PakDataKit\Postal;
+use PakDataKit\Privacy;
 use PakDataKit\Quality;
 use PakDataKit\RaastQr;
 use PakDataKit\SalesTax;
@@ -511,6 +512,16 @@ final class VectorTest extends TestCase
                 ($k['services'] ?? false) === true,
             ),
             'getAreaCode' => $one(Numbers::getAreaCode(...)),
+            'findPhones' => static fn (array $a, array $k): mixed => Numbers::findAll($a[0] ?? null, $k['types'] ?? null),
+            'findIBANs' => static fn (array $a, array $k): mixed => Iban::findAll($a[0] ?? null),
+            'redactPII' => static fn (array $a, array $k): mixed => Privacy::redactPII(
+                $a[0] ?? null,
+                types: $k['types'] ?? null,
+                style: $k['style'] ?? 'label',
+                labels: $k['labels'] ?? null,
+                mask: array_key_exists('mask', $k) ? $k['mask'] : 'X',
+                acrossLines: ($k['acrossLines'] ?? false) === true,
+            ),
             'createRaastP2PQr' => static fn (array $a, array $k): mixed => RaastQr::createP2P($k),
             'createMerchantQr' => static fn (array $a, array $k): mixed => RaastQr::createMerchant($k),
             'parseRaastQr' => $one(RaastQr::parse(...)),

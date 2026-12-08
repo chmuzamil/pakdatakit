@@ -21,6 +21,7 @@ export const modules = [
   'phone',
   'population',
   'postal',
+  'privacy',
   'quality',
   'raast',
   'salestax',

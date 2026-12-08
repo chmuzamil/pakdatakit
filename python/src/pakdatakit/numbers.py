@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ._data import load
 from ._internal.normalize import normalize_key, strip_separators, to_ascii_digits
 from ._internal.phone_utils import normalize_phone_digits
 
-__all__ = ["NumberInfo", "analyze_number", "get_number_type", "validate_landline", "get_area_code"]
+__all__ = [
+    "NumberInfo",
+    "PhoneMatch",
+    "analyze_number",
+    "find_phones",
+    "get_number_type",
+    "validate_landline",
+    "get_area_code",
+]
 
 # Number patterns. They apply to the national significant number, without the
 # trunk prefix 0.
@@ -206,3 +214,153 @@ def get_area_code(city: str) -> Optional[str]:
         if any(normalize_key(name) == key for name in entry["cities"]):
             return f"0{entry['code']}"
     return None
+
+
+# One digit: ASCII, Arabic-Indic or Urdu.
+_PHONE_DIGIT = "[0-9" + chr(0x0660) + "-" + chr(0x0669) + chr(0x06F0) + "-" + chr(0x06F9) + "]"
+# A hyphen or Unicode dash (U+2010 to U+2015).
+_PHONE_DASHES = chr(0x2010) + "-" + chr(0x2015)
+# What may join two digit groups of one number: spaces, or one mark (a dash,
+# dot, slash or bracket), or ``)`` then a mark.
+_PHONE_JOIN = (
+    "(?:[ \\t]+"
+    f"|[ \\t]*[-./(){_PHONE_DASHES}][ \\t]*"
+    f"|[ \\t]*\\)[ \\t]*[-./{_PHONE_DASHES}][ \\t]*)"
+)
+# A run of digit groups, with an optional leading ``+`` or ``(``.
+_PHONE_RUN = re.compile(
+    "(?:\\+[ \\t]*\\(?[ \\t]*|\\([ \\t]*)?" + f"{_PHONE_DIGIT}+(?:{_PHONE_JOIN}{_PHONE_DIGIT}+)*"
+)
+_PHONE_GROUP = re.compile(f"{_PHONE_DIGIT}+")
+# A letter or digit right before or after a number means it is part of a longer token.
+_WORD_CHAR = re.compile("[A-Za-z0-9" + chr(0x0660) + "-" + chr(0x0669) + chr(0x06F0) + "-" + chr(0x06F9) + "]")
+_LEADING_MARKS = re.compile("^[+( \\t]+")
+# The most digits any Pakistani number can have, written ``0092`` + 12.
+_MAX_PHONE_DIGITS = 16
+_ALL_NUMBER_TYPES = ("mobile", "landline", "uan", "toll-free", "premium")
+
+
+@dataclass(frozen=True)
+class PhoneMatch:
+    """A telephone number found by :func:`find_phones`."""
+
+    #: The text as written, e.g. ``+92 300 1234567`` or ``(042) 3576-1234``.
+    raw: str
+    #: ``mobile``, ``landline``, ``uan``, ``toll-free`` or ``premium``.
+    type: str
+    #: National format, as :func:`analyze_number` gives it, e.g. ``0300-1234567``.
+    formatted: str
+    #: E.164 format, e.g. ``+923001234567``; ``None`` for a UAN written
+    #: without an area code.
+    e164: Optional[str]
+    #: Area code with trunk prefix (e.g. ``042``) for landlines and UANs.
+    area_code: Optional[str]
+    #: Offset of the first character in the text, in code points (a Python
+    #: string index), so ``text[match.start:match.end] == match.raw``.
+    start: int
+    #: Offset just after the last character, in code points.
+    end: int
+
+
+def _is_word_char(text: str, index: int) -> bool:
+    return 0 <= index < len(text) and _WORD_CHAR.match(text, index) is not None
+
+
+def find_phones(text: Any, *, types: Any = None) -> List[PhoneMatch]:
+    """Finds Pakistani telephone numbers in free text, such as a chat message,
+    a scam report or a support ticket: mobiles, landlines, UANs, toll-free and
+    premium-rate numbers, as :func:`analyze_number` recognises them.
+
+    Digits are read in groups. Groups may be joined by spaces or tabs, or by
+    one mark (a hyphen or dash, a dot, a slash or a bracket) with spaces
+    around it, so ``0300 1234567``, ``0300-123-4567``, ``+92 (300) 1234567``,
+    ``(042) 3576 1234`` and ``021.111.825.888`` are found. A number may start
+    with ``+``, ``92``, ``0092`` or ``0``. At each group the longest run of
+    whole groups that is a valid number is taken. A group is never split, and
+    a number touching a letter or another digit is skipped, so numbers inside
+    an IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,
+    Urdu or Arabic-Indic. A line break never joins groups.
+
+    Mobiles must be on a prefix PTA has allocated, as in
+    :func:`~pakdatakit.validate_phone`; they are found with or without the
+    leading ``0`` (``3001234567``). Landlines, toll-free, premium and UANs
+    with an area code must start with ``0``, ``92``, ``0092`` or ``+92``, so
+    ``21 3456 7890`` is not taken for a Karachi number. A UAN written without
+    an area code (``111-825-888``) is found as it is. Any run of digits that
+    happens to form a valid number is found, so a list of amounts or codes
+    can match too.
+
+    ``types`` limits the kinds of number found (default: all of ``mobile``,
+    ``landline``, ``uan``, ``toll-free`` and ``premium``); a value that is not
+    a list or tuple means all.
+
+    ``start`` and ``end`` are Python string indexes (code points); the npm
+    package counts UTF-16 code units, which differ only after a character
+    outside the Basic Multilingual Plane, such as an emoji.
+
+    Returns the matches in order, or ``[]`` (also for a value that is not a
+    string). Never raises.
+
+    >>> [m.raw for m in find_phones("Call 0300-1234567 or (042) 3576 1234")]
+    ['0300-1234567', '(042) 3576 1234']
+    >>> find_phones("Call 0300-1234567")[0]
+    PhoneMatch(raw='0300-1234567', type='mobile', formatted='0300-1234567', e164='+923001234567', area_code=None, start=5, end=17)
+    >>> find_phones("UAN 111-825-888", types=["mobile"])
+    []
+    """
+    if not isinstance(text, str):
+        return []
+    wanted = {t for t in types if isinstance(t, str)} if isinstance(types, (list, tuple)) else set(_ALL_NUMBER_TYPES)
+    matches: List[PhoneMatch] = []
+    for run in _PHONE_RUN.finditer(text):
+        run_start = run.start()
+        groups = [(run_start + g.start(), run_start + g.end()) for g in _PHONE_GROUP.finditer(run.group(0))]
+        i = 0
+        while i < len(groups):
+            first_start = groups[i][0]
+            # The leading ``+`` or ``(`` belongs to the first group only.
+            start = run_start if i == 0 else first_start
+            if _is_word_char(text, start - 1):
+                i += 1
+                continue
+            digits = 0
+            last = i
+            while last < len(groups):
+                digits += groups[last][1] - groups[last][0]
+                if digits > _MAX_PHONE_DIGITS:
+                    break
+                last += 1
+            for j in range(last - 1, i - 1, -1):
+                end = groups[j][1]
+                if _is_word_char(text, end):
+                    continue
+                begin = start
+                # A ``(`` before the number with no ``)`` inside it is just text around it.
+                if begin < first_start and ")" not in text[first_start:end]:
+                    if "(" in text[begin:first_start]:
+                        begin = first_start
+                raw = text[begin:end]
+                info = analyze_number(raw)
+                if info is None or info.type not in wanted:
+                    continue
+                # Landlines and service numbers need their trunk 0 or country
+                # code; a mobile or a bare 111 UAN is recognisable without one.
+                if info.type != "mobile" and info.e164 is not None:
+                    lead = _LEADING_MARKS.sub("", to_ascii_digits(raw))
+                    if not lead.startswith("0") and not lead.startswith("92"):
+                        continue
+                matches.append(
+                    PhoneMatch(
+                        raw=raw,
+                        type=info.type,
+                        formatted=info.formatted,
+                        e164=info.e164,
+                        area_code=info.area_code,
+                        start=begin,
+                        end=end,
+                    )
+                )
+                i = j
+                break
+            i += 1
+    return matches

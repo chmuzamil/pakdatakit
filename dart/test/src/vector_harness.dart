@@ -332,6 +332,8 @@ const Map<String, Set<String>> allowedKwargs = {
   'validateLandline': {'services'},
   'findCNICs': {'acrossLines'},
   'maskCNICs': {'mask', 'replacement', 'acrossLines'},
+  'findPhones': {'types'},
+  'redactPII': {'types', 'style', 'labels', 'mask', 'acrossLines'},
   // ParsedAddress fields; formatAddress ignores `warnings`, as in TypeScript.
   'formatAddress': {
     'raw',
@@ -388,6 +390,7 @@ final Map<String, Call> functions = {
   'getBankInfo': one(getBankInfo),
   'getBanks': (a, k) => getBanks(),
   'getIbanRules': (a, k) => getIbanRules(),
+  'findIBANs': (a, k) => findIBANs(textOr(a[0], const <Object?>[])),
   'accountToIban': (a, k) =>
       accountToIban(str(a[0]), str(a[1]), branch: optStr(k['branch'])),
   'getCityByPostalCode': one(getCityByPostalCode),
@@ -484,6 +487,17 @@ final Map<String, Call> functions = {
         services: optBool(k['services']) ?? false,
       ),
   'getAreaCode': one(getAreaCode),
+  'findPhones': (a, k) => findPhones(
+        textOr(a[0], const <Object?>[]),
+        types: k['types'] == null
+            ? null
+            : [
+                for (final t in k['types']! as List)
+                  NumberType.values.firstWhere((n) => n.value == t,
+                      orElse: () =>
+                          throw Unrepresentable('$t is not a NumberType')),
+              ],
+      ),
   'createRaastP2PQr': (a, k) => createRaastP2PQr(
         iban: str(k['iban']),
         scheme: optStr(k['scheme']),
@@ -634,6 +648,49 @@ final Map<String, Call> functions = {
   'getWithholdingRates': (a, k) => a.length > 1
       ? getWithholdingRates(integer(a[0]), optStr(a[1]))
       : getWithholdingRates(integer(a[0])),
+  'redactPII': (a, k) {
+    final text = textOr(a[0], const {
+      'text': '',
+      'counts': {'cnic': 0, 'phone': 0, 'iban': 0, 'email': 0},
+      'count': 0,
+    });
+    final types = k['types'] == null
+        ? null
+        : [
+            for (final t in k['types']! as List)
+              PIIType.values.firstWhere((p) => p.value == t,
+                  orElse: () => throw Unrepresentable('$t is not a PIIType')),
+          ];
+    // TypeScript uses 'label' for any other style.
+    final style = switch (k['style']) {
+      null || 'label' => RedactStyle.label,
+      'mask' => RedactStyle.mask,
+      final other =>
+        throw Unrepresentable('$other is not a RedactStyle', 'style'),
+    };
+    final rawLabels = k['labels'] == null ? null : object(k['labels']);
+    final labels = rawLabels == null
+        ? null
+        : {
+            for (final type in PIIType.values)
+              if (rawLabels[type.value] is String)
+                type: rawLabels[type.value]! as String,
+          };
+    final result = redactPII(
+      text,
+      types: types,
+      style: style,
+      labels: labels,
+      mask: optStr(k['mask']) ?? 'X',
+      acrossLines: optBool(k['acrossLines']) ?? false,
+    );
+    if (rawLabels != null && rawLabels.values.any((v) => v is! String)) {
+      // TypeScript ignores a label that is not a string.
+      throw Unrepresentable.withFallback(
+          '${k['labels']} has a label that is not a String', result);
+    }
+    return result;
+  },
   'getDistrictPopulation': one(getDistrictPopulation),
   'getTehsilPopulation': (a, k) => a.length > 1
       ? getTehsilPopulation(str(a[0]), optStr(a[1]))

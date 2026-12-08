@@ -175,6 +175,11 @@
           "description": "Score how complete an address is; spot risky phone numbers."
         },
         {
+          "id": "privacy",
+          "title": "Redact personal data",
+          "description": "Remove CNICs, phone numbers, IBANs and emails from logs and text."
+        },
+        {
           "id": "data-version",
           "title": "Data version",
           "description": "The date of the bundled datasets, the same in every port."

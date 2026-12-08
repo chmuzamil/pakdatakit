@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Numbers.FindAll(text, types)` finds Pakistani telephone numbers in free
+  text (mobile, landline, UAN, toll-free, premium), with Urdu or Arabic-Indic
+  digits too. Returns `PhoneMatch` with `Raw`, `Type`, `Formatted`, `E164`,
+  `AreaCode`, `Start` and `End`.
+- `Iban.FindAll(text)` finds Pakistani IBANs in free text, written unbroken
+  or spaced, in any case. Returns `IbanMatch` with `Raw`, `Iban`,
+  `Formatted`, `BankCode`, `Valid`, `Start` and `End`.
+- `Privacy.RedactPii(text, options)` removes CNICs, phone numbers, IBANs and
+  email addresses from free text in one pass, as labels (`[CNIC]`, `[phone]`,
+  `[IBAN]`, `[email]`) or masked (`RedactStyle.Mask`). `RedactPiiOptions`
+  sets `Types` (`PiiType`), `Style`, `Labels`, `Mask` and `AcrossLines`;
+  returns `RedactedText` with `Text`, `Counts` (`PiiCounts`) and `Count`.
+
 ## 2.10.0
 
 Minor release: reading million, billion, arab and kharab amounts. Data

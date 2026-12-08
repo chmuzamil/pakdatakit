@@ -216,6 +216,17 @@ public sealed record AccountToIbanResult(
     string? Message,
     string? IbanTool);
 
+/// <summary>A Pakistani IBAN that <see cref="Iban.FindAll"/> found in free text.</summary>
+/// <param name="Raw">The text as written, e.g. <c>pk36 scbl 0000 0011 2345 6702</c>.</param>
+/// <param name="Iban">The 24 characters, upper case, no spaces: <c>PK36SCBL0000001123456702</c>.</param>
+/// <param name="Formatted">In groups of four: <c>PK36 SCBL 0000 0011 2345 6702</c>.</param>
+/// <param name="BankCode">The four-letter bank code, e.g. <c>SCBL</c>.</param>
+/// <param name="Valid">Whether the check digits are right (ISO 13616 mod-97), as in <see cref="Iban.Validate"/>.</param>
+/// <param name="Start">Index of the first character in the text (UTF-16 code units, as <see cref="string"/> indexes).</param>
+/// <param name="End">Index just after the last character, so <c>text[Start..End]</c> is <see cref="Raw"/>.</param>
+public sealed record IbanMatch(
+    string Raw, string Iban, string Formatted, string BankCode, bool Valid, int Start, int End);
+
 /// <summary>Pakistani IBAN validation and bank lookup.</summary>
 public static class Iban
 {
@@ -479,6 +490,61 @@ public static class Iban
         var end = part.To is { } to ? Clamp(to) : length;
         var text = end > start ? digits[start..end] : "";
         return part.Pad is > 0 and var pad ? text.PadLeft(pad, '0') : text;
+    }
+
+    /// <summary>
+    /// What may separate the characters of an IBAN written in free text:
+    /// spaces, or a hyphen with spaces around it.
+    /// </summary>
+    private const string IbanSep = @"(?:[ \t]+|[ \t]*-[ \t]*)?";
+
+    /// <summary>
+    /// <c>PK</c>, two check digits, the four-letter bank code and 16 more
+    /// letters or digits, in any case, with separators between any
+    /// characters, and no letter or digit touching either end.
+    /// </summary>
+    private static readonly SafeRegex IbanInText = Js.Rx(
+        $"(?<![A-Za-z0-9])[Pp]{IbanSep}[Kk]"
+        + $"(?:{IbanSep}[0-9]){{2}}(?:{IbanSep}[A-Za-z]){{4}}"
+        + $"(?:{IbanSep}[0-9A-Za-z]){{16}}(?![A-Za-z0-9])");
+
+    private static readonly SafeRegex IbanSeparator = Js.Rx(@"[ \t-]");
+
+    /// <summary>
+    /// Finds Pakistani IBANs in free text, such as a chat message, a payment
+    /// screenshot's text or a support ticket.
+    /// </summary>
+    /// <remarks>
+    /// An IBAN is <c>PK</c>, two digits, four letters and 16 letters or
+    /// digits, in any case. It may be written unbroken or with spaces (or a
+    /// hyphen) between any characters, as in
+    /// <c>PK36 SCBL 0000 0011 2345 6702</c>. It must not touch another letter
+    /// or digit at either end. Each match says whether its checksum is
+    /// <see cref="IbanMatch.Valid"/>; an IBAN with a typo is still returned,
+    /// because it is still someone's account (useful when masking text).
+    /// Filter on <see cref="IbanMatch.Valid"/> to keep only IBANs that pass
+    /// <see cref="Validate"/>. A line break never joins characters.
+    /// <code>
+    /// Iban.FindAll("Send to PK36 SCBL 0000 0011 2345 6702 today");
+    /// // [IbanMatch { Raw = "PK36 SCBL 0000 0011 2345 6702", Iban = "PK36SCBL0000001123456702",
+    /// //   Formatted = "PK36 SCBL 0000 0011 2345 6702", BankCode = "SCBL",
+    /// //   Valid = true, Start = 8, End = 37 }]
+    /// </code>
+    /// </remarks>
+    /// <param name="text">Any text.</param>
+    /// <returns>The matches in order, or an empty list (also for <c>null</c>). Never throws.</returns>
+    public static IReadOnlyList<IbanMatch> FindAll(string? text)
+    {
+        if (text is null) return [];
+        return IbanInText.Matches(text).Select(match =>
+        {
+            var raw = match.Value;
+            var iban = IbanSeparator.Replace(raw, "").ToUpperInvariant();
+            var formatted = string.Join(" ", Enumerable.Range(0, (iban.Length + 3) / 4)
+                .Select(k => iban.Substring(k * 4, Math.Min(4, iban.Length - k * 4))));
+            return new IbanMatch(
+                raw, iban, formatted, iban[4..8], Validate(iban), match.Index, match.Index + raw.Length);
+        }).ToArray();
     }
 
     /// <summary>ISO 13616 check digits for PK + bank code + account part.</summary>

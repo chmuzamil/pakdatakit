@@ -26,6 +26,7 @@
     "src/fbr-invoice.ts",
     "src/bills.ts",
     "src/courier.ts",
+    "src/privacy.ts",
     "src/quality.ts",
     "src/withholding.ts",
     "src/zakat.ts",

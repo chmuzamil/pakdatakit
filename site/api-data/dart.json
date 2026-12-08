@@ -4303,6 +4303,158 @@
           "returns": {
             "type": "AccountToIbanResult"
           }
+        },
+        {
+          "kind": "class",
+          "name": "IbanMatch",
+          "signature": "class IbanMatch",
+          "doc": "A Pakistani IBAN that {@link findIBANs} found in free text.",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "String",
+              "default": null,
+              "doc": "The text as written, e.g. `pk36 scbl 0000 0011 2345 6702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "iban",
+              "type": "String",
+              "default": null,
+              "doc": "The 24 characters, upper case, no spaces: `PK36SCBL0000001123456702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "formatted",
+              "type": "String",
+              "default": null,
+              "doc": "In groups of four: `PK36 SCBL 0000 0011 2345 6702`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bankCode",
+              "type": "String",
+              "default": null,
+              "doc": "The four-letter bank code, e.g. `SCBL`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "valid",
+              "type": "bool",
+              "default": null,
+              "doc": "Whether the check digits are right (ISO 13616 mod-97), as in\n{@link validateIBAN}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text (UTF-16 code units, the\nindex `String.substring` takes).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character (UTF-16 code units), so\n`text.substring(start, end) == raw`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "IbanMatch",
+              "signature": "const IbanMatch({\n  required String raw,\n  required String iban,\n  required String formatted,\n  required String bankCode,\n  required bool valid,\n  required int start,\n  required int end,\n})",
+              "doc": "Creates an IBAN match.",
+              "params": [
+                {
+                  "name": "raw",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "iban",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "formatted",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "bankCode",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "valid",
+                  "type": "bool",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "start",
+                  "type": "int",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "end",
+                  "type": "int",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                }
+              ],
+              "returns": null
+            },
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "Map<String, Object?> toJson()",
+              "doc": "JSON form, with the same keys as the npm package.",
+              "params": [],
+              "returns": {
+                "type": "Map<String, Object?>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "findIBANs",
+          "signature": "List<IbanMatch> findIBANs(String text)",
+          "doc": "Finds Pakistani IBANs in free text, such as a chat message, a payment\nscreenshot's text or a support ticket.\n\nAn IBAN is `PK`, two digits, four letters and 16 letters or digits, in\nany case. It may be written unbroken or with spaces (or a hyphen) between\nany characters, as in `PK36 SCBL 0000 0011 2345 6702`. It must not touch\nanother letter or digit at either end. Each match says whether its\nchecksum is `valid`; an IBAN with a typo is still returned, because it is\nstill someone's account (useful when masking text). Filter on `valid` to\nkeep only IBANs that pass {@link validateIBAN}. A line break never joins\ncharacters.\n\nOffsets are UTF-16 code units, so `text.substring(m.start, m.end)` is\n`m.raw`.\n\n```dart\nfindIBANs('Send to PK36 SCBL 0000 0011 2345 6702 today');\n// [IbanMatch(raw: PK36 SCBL 0000 0011 2345 6702,\n//   iban: PK36SCBL0000001123456702,\n//   formatted: PK36 SCBL 0000 0011 2345 6702, bankCode: SCBL,\n//   valid: true, start: 8, end: 37)]\n```\n\nReturns the matches in order, or an empty list. Never throws.",
+          "params": [
+            {
+              "name": "text",
+              "type": "String",
+              "default": null,
+              "named": false,
+              "required": true
+            }
+          ],
+          "returns": {
+            "type": "List<IbanMatch>"
+          }
         }
       ]
     },
@@ -5405,6 +5557,165 @@
           "returns": {
             "type": "String?"
           }
+        },
+        {
+          "kind": "class",
+          "name": "PhoneMatch",
+          "signature": "class PhoneMatch",
+          "doc": "A telephone number that {@link findPhones} found in free text.",
+          "fields": [
+            {
+              "name": "raw",
+              "type": "String",
+              "default": null,
+              "doc": "The text as written, e.g. `+92 300 1234567` or `(042) 3576-1234`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "type",
+              "type": "NumberType",
+              "default": null,
+              "doc": "Mobile, landline, UAN, toll-free or premium rate.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "formatted",
+              "type": "String",
+              "default": null,
+              "doc": "National format, as {@link analyzeNumber} gives it, e.g. `0300-1234567`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "e164",
+              "type": "String?",
+              "default": null,
+              "doc": "E.164 format, e.g. `+923001234567`. `null` for a UAN written without an\narea code.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "areaCode",
+              "type": "String?",
+              "default": null,
+              "doc": "Area code with trunk prefix (e.g. `042`) for landlines and UANs.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "start",
+              "type": "int",
+              "default": null,
+              "doc": "Offset of the first character in the text (UTF-16 code units, the\nindex `String.substring` takes).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "end",
+              "type": "int",
+              "default": null,
+              "doc": "Offset just after the last character (UTF-16 code units), so\n`text.substring(start, end) == raw`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "PhoneMatch",
+              "signature": "const PhoneMatch({\n  required String raw,\n  required NumberType type,\n  required String formatted,\n  required String? e164,\n  required String? areaCode,\n  required int start,\n  required int end,\n})",
+              "doc": "Creates a phone match.",
+              "params": [
+                {
+                  "name": "raw",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "type",
+                  "type": "NumberType",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "formatted",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "e164",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "areaCode",
+                  "type": "String?",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "start",
+                  "type": "int",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "end",
+                  "type": "int",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                }
+              ],
+              "returns": null
+            },
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "Map<String, Object?> toJson()",
+              "doc": "JSON form, with the same keys as the npm package.",
+              "params": [],
+              "returns": {
+                "type": "Map<String, Object?>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "findPhones",
+          "signature": "List<PhoneMatch> findPhones(String text, {Iterable<NumberType>? types})",
+          "doc": "Finds Pakistani telephone numbers in free text, such as a chat message, a\nscam report or a support ticket: mobiles, landlines, UANs, toll-free and\npremium-rate numbers, as {@link analyzeNumber} recognises them.\n\nDigits are read in groups. Groups may be joined by spaces or tabs, or by\none mark (a hyphen or dash, a dot, a slash or a bracket) with spaces\naround it, so `0300 1234567`, `0300-123-4567`, `+92 (300) 1234567`,\n`(042) 3576 1234` and `021.111.825.888` are found. A number may start\nwith `+`, `92`, `0092` or `0`. At each group the longest run of whole\ngroups that is a valid number is taken. A group is never split, and a\nnumber touching a letter or another digit is skipped, so numbers inside\nan IBAN, a CNIC or a longer code are not matched. Digits may be ASCII,\nUrdu or Arabic-Indic. A line break never joins groups.\n\nMobiles must be on a prefix PTA has allocated, as in `validatePhone`;\nthey are found with or without the leading `0` (`3001234567`). Landlines,\ntoll-free, premium and UANs with an area code must start with `0`, `92`,\n`0092` or `+92`, so `21 3456 7890` is not taken for a Karachi number. A\nUAN written without an area code (`111-825-888`) is found as it is.\nAny run of digits that happens to form a valid number is found, so a list\nof amounts or codes can match too.\n\n{@link types} limits which kinds of number are found. Default: all of\n{@link NumberType.mobile}, {@link NumberType.landline}, {@link NumberType.uan},\n{@link NumberType.tollFree} and {@link NumberType.premium}.\n\nOffsets are UTF-16 code units, so `text.substring(m.start, m.end)` is\n`m.raw`.\n\n```dart\nfindPhones('Call 0300-1234567 or (042) 3576 1234');\n// [PhoneMatch(raw: 0300-1234567, type: mobile, formatted: 0300-1234567,\n//   e164: +923001234567, areaCode: null, start: 5, end: 17),\n//  PhoneMatch(raw: (042) 3576 1234, type: landline,\n//   formatted: 042-35761234, e164: +924235761234, areaCode: 042,\n//   start: 21, end: 36)]\nfindPhones('UAN 111-825-888', types: [NumberType.mobile]); // []\n```\n\nReturns the matches in order, or an empty list. Never throws.",
+          "params": [
+            {
+              "name": "text",
+              "type": "String",
+              "default": null,
+              "named": false,
+              "required": true
+            },
+            {
+              "name": "types",
+              "type": "Iterable<NumberType>?",
+              "default": null,
+              "named": true,
+              "required": false
+            }
+          ],
+          "returns": {
+            "type": "List<PhoneMatch>"
+          }
         }
       ]
     },
@@ -6247,6 +6558,226 @@
           ],
           "returns": {
             "type": "List<PostOffice>"
+          }
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "package:pakdatakit/privacy.dart",
+      "import": "import 'package:pakdatakit/privacy.dart';",
+      "source": "dart/lib/src/privacy.dart",
+      "doc": "Removing personal data (CNICs, phone numbers, IBANs and email addresses)\nfrom free text.\n\nSame as the `pakdatakit/privacy` entry point of the npm package.",
+      "entries": [
+        {
+          "kind": "enum",
+          "name": "PIIType",
+          "signature": "enum PIIType",
+          "doc": "A kind of personal data {@link redactPII} can remove.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "String",
+              "default": null,
+              "doc": "The value used by the npm package, e.g. `\"cnic\"`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "values": [
+            {
+              "name": "cnic",
+              "doc": "A CNIC number, as {@link findCNICs} finds it."
+            },
+            {
+              "name": "phone",
+              "doc": "A Pakistani phone number of any kind, as {@link findPhones} finds it."
+            },
+            {
+              "name": "iban",
+              "doc": "A Pakistani IBAN, valid or not, as {@link findIBANs} finds it."
+            },
+            {
+              "name": "email",
+              "doc": "An email address."
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "String toJson()",
+              "doc": "Returns {@link value}.",
+              "params": [],
+              "returns": {
+                "type": "String"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "name": "RedactStyle",
+          "signature": "enum RedactStyle",
+          "doc": "How {@link redactPII} replaces each item it finds.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "String",
+              "default": null,
+              "doc": "The value used by the npm package, e.g. `\"mask\"`.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "values": [
+            {
+              "name": "label",
+              "doc": "Replace each item with a label such as `{@link phone}`."
+            },
+            {
+              "name": "mask",
+              "doc": "Keep the item's shape and replace each letter and digit with the mask\n(an IBAN keeps its leading `PK`)."
+            }
+          ],
+          "methods": [
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "String toJson()",
+              "doc": "Returns {@link value}.",
+              "params": [],
+              "returns": {
+                "type": "String"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "RedactedText",
+          "signature": "class RedactedText",
+          "doc": "What {@link redactPII} returns.",
+          "fields": [
+            {
+              "name": "text",
+              "type": "String",
+              "default": null,
+              "doc": "The text with every item found replaced.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "counts",
+              "type": "Map<PIIType, int>",
+              "default": null,
+              "doc": "How many items of each kind were replaced. Has a key for every\n{@link PIIType}.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "count",
+              "type": "int",
+              "default": null,
+              "doc": "How many items were replaced in all.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [
+            {
+              "kind": "constructor",
+              "name": "RedactedText",
+              "signature": "const RedactedText({\n  required String text,\n  required Map<PIIType, int> counts,\n  required int count,\n})",
+              "doc": "Creates a redacted text value.",
+              "params": [
+                {
+                  "name": "text",
+                  "type": "String",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "counts",
+                  "type": "Map<PIIType, int>",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                },
+                {
+                  "name": "count",
+                  "type": "int",
+                  "default": null,
+                  "named": true,
+                  "required": true
+                }
+              ],
+              "returns": null
+            },
+            {
+              "kind": "method",
+              "name": "toJson",
+              "signature": "Map<String, Object?> toJson()",
+              "doc": "JSON form, with the same keys as the npm package.",
+              "params": [],
+              "returns": {
+                "type": "Map<String, Object?>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "redactPII",
+          "signature": "RedactedText redactPII(\n  String text, {\n  Iterable<PIIType>? types,\n  RedactStyle style = RedactStyle.label,\n  Map<PIIType, String>? labels,\n  String mask = 'X',\n  bool acrossLines = false,\n})",
+          "doc": "Removes personal data from free text in one pass: CNIC numbers (as\n{@link findCNICs} finds them), Pakistani phone numbers of every kind\n({@link findPhones}), IBANs, valid or not ({@link findIBANs}), and email addresses.\nUse it on logs, error reports, analytics events and support tickets\nbefore they are stored or sent anywhere.\n\nEach item is replaced with a label (`{@link CNIC}`, `{@link phone}`, `{@link IBAN}`,\n`{@link email}`), or with {@link style} {@link RedactStyle.mask} its letters and digits\nbecome `X` and its separators stay. Where two items overlap, an email\nwins over an IBAN, an IBAN over a CNIC, and a CNIC over a phone number.\nThe rest of the text is unchanged.\n\nIt finds what the finders find, and no more: names, addresses and\nnumbers that are not in these forms stay. It is a safety net, not a\nguarantee.\n\n- [types]: which kinds to remove. Default: all of {@link PIIType.cnic},\n  {@link PIIType.phone}, {@link PIIType.iban} and {@link PIIType.email}.\n- [style]: {@link RedactStyle.label} (default) replaces each item with a label\n  such as `{@link phone}`; {@link RedactStyle.mask} keeps the item's shape and\n  replaces each letter and digit with {@link mask} (an IBAN keeps its leading\n  `PK`).\n- [labels]: the labels for {@link RedactStyle.label}. Defaults: `{@link CNIC}`,\n  `{@link phone}`, `{@link IBAN}` and `{@link email}`. Give only the ones to change.\n- [mask]: what each letter or digit becomes with {@link RedactStyle.mask}.\n  Default `'X'`.\n- [acrossLines]: also find CNICs written across single line breaks, as\n  in {@link findCNICs}. Default `false`.\n\n```dart\nredactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk');\n// RedactedText(text: 'CNIC [CNIC], call [phone], [email]',\n//   counts: {cnic: 1, phone: 1, iban: 0, email: 1}, count: 3)\nredactPII('0300-1234567', style: RedactStyle.mask).text; // 'XXXX-XXXXXXX'\n```\n\nReturns the redacted text and how many items of each kind were removed.\nNever throws.",
+          "params": [
+            {
+              "name": "text",
+              "type": "String",
+              "default": null,
+              "named": false,
+              "required": true
+            },
+            {
+              "name": "types",
+              "type": "Iterable<PIIType>?",
+              "default": null,
+              "named": true,
+              "required": false
+            },
+            {
+              "name": "style",
+              "type": "RedactStyle",
+              "default": "RedactStyle.label",
+              "named": true,
+              "required": false
+            },
+            {
+              "name": "labels",
+              "type": "Map<PIIType, String>?",
+              "default": null,
+              "named": true,
+              "required": false
+            },
+            {
+              "name": "mask",
+              "type": "String",
+              "default": "'X'",
+              "named": true,
+              "required": false
+            },
+            {
+              "name": "acrossLines",
+              "type": "bool",
+              "default": "false",
+              "named": true,
+              "required": false
+            }
+          ],
+          "returns": {
+            "type": "RedactedText"
           }
         }
       ]

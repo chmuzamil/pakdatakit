@@ -104,7 +104,10 @@ package; call `->toArray()` for an array.
 | `validatePhone`, `formatPhone`, `analyzePhone`         | `Phone::validate`, `Phone::format`, `Phone::analyze`                              |
 | `getNetwork`                                           | `Networks::getNetwork`                                                            |
 | `analyzeNumber`, `validateLandline`, `getAreaCode`     | `Numbers::analyze`, `Numbers::validateLandline`, `Numbers::getAreaCode`           |
+| `findPhones`                                           | `Numbers::findAll`                                                                |
 | `validateIBAN`, `getBankFromIBAN`, `getBankInfo`       | `Iban::validate`, `Iban::getBank`, `Iban::getBankInfo`, `Iban::getBanks`          |
+| `findIBANs`                                            | `Iban::findAll`                                                                   |
+| `redactPII`                                            | `Privacy::redactPII`                                                              |
 | `analyzeNTN`, `validateNTN`, `validateSTRN`            | `Tax::analyzeNtn`, `Tax::validateNtn`, `Tax::validateStrn`                        |
 | `validatePassport`                                     | `Passport::validate`                                                              |
 | `parseVehiclePlate`, `validateVehiclePlate`            | `VehiclePlate::parse`, `VehiclePlate::validate`                                   |
@@ -168,6 +171,26 @@ each whole CNIC instead; anything that is not a string gives `[]` or an empty
 (`021-111-123-456`, `111-123-456`), toll-free (`0800` and five or six digits) and
 premium-rate (`0900` and five digits) numbers, as in PTA's numbering plan;
 `Numbers::analyze()` tells them apart by `type`.
+
+`Numbers::findAll()` finds phone numbers of every kind in free text and
+`Iban::findAll()` finds IBANs (valid or not; see `valid`), with `start` and
+`end` in code points like `Cnic::findAll()`. `Privacy::redactPII()` removes
+CNICs, phone numbers, IBANs and email addresses in one pass, for logs and
+support tickets:
+
+```php
+Numbers::findAll('Call 0300-1234567 or (042) 3576 1234')[1]->formatted; // '042-35761234'
+Numbers::findAll('UAN 111-825-888', types: ['mobile']);                // []
+Iban::findAll('Send to PK36 SCBL 0000 0011 2345 6702')[0]->iban;      // 'PK36SCBL0000001123456702'
+Privacy::redactPII('CNIC 35202-1234567-1, call 0300-1234567, a@b.pk')->text;
+// 'CNIC [CNIC], call [phone], [email]'
+Privacy::redactPII('0300-1234567', style: 'mask')->text;               // 'XXXX-XXXXXXX'
+Privacy::redactPII('35202-1234567-1', labels: ['cnic' => '<id>'])->text; // '<id>'
+```
+
+Where two items overlap, an email wins over an IBAN, an IBAN over a CNIC and
+a CNIC over a phone number. It removes only what the finders find (names and
+addresses stay), so treat it as a safety net, not a guarantee.
 
 Divisions and tehsils come from the 2023 census (30 divisions, 591 tehsils).
 Each tehsil is recorded under the district it was in at the census, so

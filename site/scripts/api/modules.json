@@ -39,7 +39,8 @@
       "IbanRuleEvidence",
       "AccountToIbanError",
       "IbanRule",
-      "AccountToIbanResult"
+      "AccountToIbanResult",
+      "IbanMatch"
     ],
     "incometax": [
       "SalaryTaxSlab",
@@ -51,11 +52,19 @@
     ],
     "input": ["InputState", "Input"],
     "networks": ["Networks"],
-    "numbers": ["NumberType", "NumberInfo", "Numbers"],
+    "numbers": ["NumberType", "NumberInfo", "Numbers", "PhoneMatch"],
     "passport": ["Passport"],
     "phone": ["PhoneAnalysis", "Phone"],
     "population": ["DistrictPopulation", "TehsilPopulation", "Population"],
     "postal": ["PostOffice", "Postal"],
+    "privacy": [
+      "PiiType",
+      "RedactStyle",
+      "RedactPiiOptions",
+      "PiiCounts",
+      "RedactedText",
+      "Privacy"
+    ],
     "quality": ["AddressPart", "AddressScore", "PhoneRiskFlag", "Quality"],
     "raast": [
       "EmvField",
@@ -127,7 +136,8 @@
       "BankInfo",
       "Iban",
       "IbanRule",
-      "AccountToIbanResult"
+      "AccountToIbanResult",
+      "IbanMatch"
     ],
     "incometax": [
       "SalaryTaxSlab",
@@ -138,11 +148,12 @@
     ],
     "input": ["Input"],
     "networks": ["Networks"],
-    "numbers": ["NumberInfo", "Numbers"],
+    "numbers": ["NumberInfo", "Numbers", "PhoneMatch"],
     "passport": ["Passport"],
     "phone": ["PhoneAnalysis", "Phone"],
     "population": ["DistrictPopulation", "TehsilPopulation", "Population"],
     "postal": ["PostOffice", "Postal"],
+    "privacy": ["RedactedText", "Privacy"],
     "quality": ["AddressScore", "Quality"],
     "raast": ["EmvField", "ParsedRaastQr", "RaastQrValidation", "RaastQr"],
     "salestax": ["SalesTaxRate", "SalesTaxAmounts", "SalesTax"],

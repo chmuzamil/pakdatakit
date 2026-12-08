@@ -45,13 +45,13 @@ const MODULES = [
   [
     'numbers',
     'numbers',
-    'Landline, UAN 111, toll-free 0800, premium 0900 numbers per the PTA numbering plan, area codes (analyzeNumber, validateLandline with services, getAreaCode)',
+    'Landline, UAN 111, toll-free 0800, premium 0900 numbers per the PTA numbering plan, area codes; find phone numbers in free text (analyzeNumber, validateLandline with services, getAreaCode, findPhones)',
   ],
   ['whatsapp', 'whatsapp', 'WhatsApp click-to-chat links (createWhatsAppLink)'],
   [
     'iban',
     'iban',
-    'Account number to IBAN, bank by bank, with the evidence for each rule; validate IBANs; bank name, type and status (accountToIban, getIbanRules, validateIBAN, getBankFromIBAN, getBankInfo, getBanks)',
+    'Account number to IBAN, bank by bank, with the evidence for each rule; validate IBANs; find IBANs in free text; bank name, type and status (accountToIban, getIbanRules, validateIBAN, findIBANs, getBankFromIBAN, getBankInfo, getBanks)',
   ],
   [
     'raast',
@@ -160,6 +160,11 @@ const MODULES = [
     'Courier status mapping and city name matching; experimental (mapCourierStatus, normalizeCityForCourier)',
   ],
   [
+    'privacy',
+    'privacy',
+    'Redact personal data from text: CNICs, phone numbers, IBANs and emails in one pass (redactPII)',
+  ],
+  [
     'quality',
     'quality',
     'Cash-on-delivery checks: address completeness score and phone risk signals (scoreAddress, phoneRiskSignals)',
@@ -244,7 +249,7 @@ function siteGuides() {
     .join('\n');
   return `### Module guides (examples in TypeScript, Python, Dart, C# and PHP)
 
-${section('docs', ['cnic', 'passport', 'vehicle', 'tax', 'phone', 'networks', 'numbers', 'whatsapp', 'iban', 'raast', 'bills', 'words', 'format', 'amount', 'salestax', 'incometax', 'fbr-invoice', 'withholding', 'zakat', 'postal', 'geo', 'address', 'population', 'quality', 'courier', 'text', 'hijri', 'holidays', 'input', 'forms', 'data-info'])}
+${section('docs', ['cnic', 'passport', 'vehicle', 'tax', 'phone', 'networks', 'numbers', 'whatsapp', 'iban', 'raast', 'bills', 'words', 'format', 'amount', 'salestax', 'incometax', 'fbr-invoice', 'withholding', 'zakat', 'postal', 'geo', 'address', 'population', 'quality', 'privacy', 'courier', 'text', 'hijri', 'holidays', 'input', 'forms', 'data-info'])}
 
 ### Use cases (end-to-end walkthroughs)
 

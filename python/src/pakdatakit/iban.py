@@ -14,8 +14,10 @@ __all__ = [
     "AccountToIbanResult",
     "BankInfo",
     "BankSwiftSource",
+    "IbanMatch",
     "IbanRule",
     "account_to_iban",
+    "find_ibans",
     "get_bank_from_iban",
     "get_bank_info",
     "get_banks",
@@ -399,3 +401,81 @@ def account_to_iban(bank_code: str, account: str, branch: Optional[str] = None) 
         bank_code=entry["code"],
         evidence=entry["evidence"],
     )
+
+
+# What may separate the characters of an IBAN written in free text: spaces, or
+# a hyphen with spaces around it.
+_IBAN_SEP = r"(?:[ \t]+|[ \t]*-[ \t]*)?"
+# ``PK``, two check digits, the four-letter bank code and 16 more letters or
+# digits, in any case, with separators between any characters, and no letter
+# or digit touching either end.
+_IBAN_IN_TEXT = re.compile(
+    rf"(?<![A-Za-z0-9])[Pp]{_IBAN_SEP}[Kk]"
+    rf"(?:{_IBAN_SEP}[0-9]){{2}}(?:{_IBAN_SEP}[A-Za-z]){{4}}"
+    rf"(?:{_IBAN_SEP}[0-9A-Za-z]){{16}}(?![A-Za-z0-9])"
+)
+_IBAN_SEPARATORS = re.compile(r"[ \t-]")
+
+
+@dataclass(frozen=True)
+class IbanMatch:
+    """A Pakistani IBAN found by :func:`find_ibans`."""
+
+    #: The text as written, e.g. ``pk36 scbl 0000 0011 2345 6702``.
+    raw: str
+    #: The 24 characters, upper case, no spaces: ``PK36SCBL0000001123456702``.
+    iban: str
+    #: In groups of four: ``PK36 SCBL 0000 0011 2345 6702``.
+    formatted: str
+    #: The four-letter bank code, e.g. ``SCBL``.
+    bank_code: str
+    #: Whether the check digits are right (ISO 13616 mod-97), as in :func:`validate_iban`.
+    valid: bool
+    #: Offset of the first character in the text, in code points (a Python
+    #: string index), so ``text[match.start:match.end] == match.raw``.
+    start: int
+    #: Offset just after the last character, in code points.
+    end: int
+
+
+def find_ibans(text: Any) -> List[IbanMatch]:
+    """Finds Pakistani IBANs in free text, such as a chat message, a payment
+    screenshot's text or a support ticket.
+
+    An IBAN is ``PK``, two digits, four letters and 16 letters or digits, in
+    any case. It may be written unbroken or with spaces (or a hyphen) between
+    any characters, as in ``PK36 SCBL 0000 0011 2345 6702``. It must not
+    touch another letter or digit at either end. Each match says whether its
+    checksum is ``valid``; an IBAN with a typo is still returned, because it
+    is still someone's account (useful when masking text). Filter on
+    ``valid`` to keep only IBANs that pass :func:`validate_iban`. A line
+    break never joins characters.
+
+    ``start`` and ``end`` are Python string indexes (code points); the npm
+    package counts UTF-16 code units, which differ only after a character
+    outside the Basic Multilingual Plane, such as an emoji.
+
+    Returns the matches in order, or ``[]`` (also for a value that is not a
+    string). Never raises.
+
+    >>> find_ibans("Send to PK36 SCBL 0000 0011 2345 6702 today")
+    [IbanMatch(raw='PK36 SCBL 0000 0011 2345 6702', iban='PK36SCBL0000001123456702', formatted='PK36 SCBL 0000 0011 2345 6702', bank_code='SCBL', valid=True, start=8, end=37)]
+    """
+    if not isinstance(text, str):
+        return []
+    matches: List[IbanMatch] = []
+    for match in _IBAN_IN_TEXT.finditer(text):
+        raw = match.group(0)
+        iban = _IBAN_SEPARATORS.sub("", raw).upper()
+        matches.append(
+            IbanMatch(
+                raw=raw,
+                iban=iban,
+                formatted=" ".join(iban[i : i + 4] for i in range(0, len(iban), 4)),
+                bank_code=iban[4:8],
+                valid=validate_iban(iban),
+                start=match.start(),
+                end=match.end(),
+            )
+        )
+    return matches

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `find_phones(text, types=None)` finds Pakistani telephone numbers in free
+  text (mobiles, landlines, UANs, toll-free and premium-rate numbers, as
+  `analyze_number` recognises them) and returns `PhoneMatch` (`raw`, `type`,
+  `formatted`, `e164`, `area_code`, `start`, `end`).
+- `find_ibans(text)` finds Pakistani IBANs in free text, written unbroken or
+  with spaces or hyphens, and returns `IbanMatch` (`raw`, `iban`,
+  `formatted`, `bank_code`, `valid`, `start`, `end`); an IBAN with a bad
+  checksum is still returned, with `valid=False`.
+- `redact_pii(text, types=None, style="label", labels=None, mask="X",
+across_lines=False)` replaces CNICs, phone numbers, IBANs and email
+  addresses in free text with a label (`[CNIC]`, `[phone]`, `[IBAN]`,
+  `[email]`) or masks their letters and digits, and returns `RedactedText`
+  (`text`, `counts`, `count`).
+
 ## 2.10.0
 
 Minor release: reading million, billion, arab and kharab amounts. Data

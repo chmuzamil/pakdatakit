@@ -3,7 +3,7 @@
 /// tax, income tax on salary, withholding tax, Zakat deduction at source,
 /// FBR digital invoices, 2023 census population, passport and vehicle
 /// registration number formats, utility bill numbers, courier statuses and
-/// city names, Urdu slugs, sorting and bidirectional text, and where each
+/// city names, finding and redacting personal data in free text, Urdu slugs, sorting and bidirectional text, and where each
 /// bundled dataset comes from.
 ///
 /// A pure-Dart port of the `pakdatakit` npm package. It uses the same
@@ -42,6 +42,7 @@ export 'src/passport.dart';
 export 'src/phone.dart' hide getPhonePrefix, normalizePhoneDigits;
 export 'src/population.dart';
 export 'src/postal.dart';
+export 'src/privacy.dart';
 export 'src/quality.dart';
 export 'src/raast.dart';
 export 'src/salestax.dart';

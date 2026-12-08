@@ -62,9 +62,17 @@ Phone.Format("0300 1234567");                // "+923001234567"
 Networks.GetNetwork("0300 1234567");         // "Jazz"
 Numbers.ValidateLandline("042-35761234");    // true
 Numbers.ValidateLandline("021-111-123-456", services: true); // true (UAN, toll-free, premium too)
+Numbers.FindAll("Call 0300-1234567 or (042) 3576 1234");
+// [PhoneMatch { Raw = 0300-1234567, Type = Mobile, …, Start = 5, End = 17 },
+//  PhoneMatch { Raw = (042) 3576 1234, Type = Landline, Formatted = 042-35761234, AreaCode = 042, … }]
 
 Iban.Validate("PK36SCBL0000001123456702");   // true
 Iban.GetBank("PK36SCBL0000001123456702");    // "Standard Chartered Bank (Pakistan) Limited"
+Iban.FindAll("Send to pk36 scbl 0000 0011 2345 6702")[0].Iban; // "PK36SCBL0000001123456702" (Valid = true)
+
+Privacy.RedactPii("CNIC 35202-1234567-1, call 0300-1234567, a@b.pk").Text;
+// "CNIC [CNIC], call [phone], [email]" (Count = 3)
+Privacy.RedactPii("0300-1234567", new RedactPiiOptions { Style = RedactStyle.Mask }).Text; // "XXXX-XXXXXXX"
 
 Tax.ValidateNtn("0622438-9");                // true
 Passport.Validate("AB1234567");              // true
@@ -197,10 +205,13 @@ strings to every public method that takes a string and checks this contract.
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
 | `validateCNIC`, `getCNICInfo`                          | `Cnic.Validate`, `Cnic.GetInfo`                                         |
 | `findCNICs`, `maskCNICs`                               | `Cnic.FindAll`, `Cnic.Mask`                                             |
+| `redactPII`                                            | `Privacy.RedactPii`                                                     |
 | `validatePhone`, `formatPhone`, `analyzePhone`         | `Phone.Validate`, `Phone.Format`, `Phone.Analyze`                       |
 | `getNetwork`                                           | `Networks.GetNetwork`                                                   |
 | `analyzeNumber`, `validateLandline`, `getAreaCode`     | `Numbers.Analyze`, `Numbers.ValidateLandline`, `Numbers.GetAreaCode`    |
+| `findPhones`                                           | `Numbers.FindAll`                                                    |
 | `validateIBAN`, `getBankFromIBAN`, `getBankInfo`       | `Iban.Validate`, `Iban.GetBank`, `Iban.GetBankInfo`, `Iban.GetBanks`    |
+| `findIBANs`                                            | `Iban.FindAll`                                                          |
 | `analyzeNTN`, `validateNTN`, `validateSTRN`            | `Tax.AnalyzeNtn`, `Tax.ValidateNtn`, `Tax.ValidateStrn`                 |
 | `validatePassport`                                     | `Passport.Validate`                                                     |
 | `parseVehiclePlate`, `validateVehiclePlate`            | `VehiclePlate.Parse`, `VehiclePlate.Validate`                           |

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Phone numbers in text.** `Numbers::findAll($text, types: [...])` finds
+  mobiles, landlines, UANs, toll-free and premium-rate numbers in free text
+  (`0300-1234567`, `+92 (300) 1234567`, `(042) 3576 1234`,
+  `021.111.825.888`), as `Numbers::analyze()` recognises them. Groups are
+  never split, and a number touching a letter or digit is skipped. Returns
+  `PhoneMatch` objects (`raw`, `type`, `formatted`, `e164`, `areaCode`,
+  `start`, `end`).
+- **IBANs in text.** `Iban::findAll($text)` finds `PK` IBANs written unbroken
+  or with spaces or hyphens, in any case, and returns `IbanMatch` objects
+  (`raw`, `iban`, `formatted`, `bankCode`, `valid`, `start`, `end`); an IBAN
+  with a wrong checksum is still returned with `valid: false`.
+- **Redacting personal data.** `Privacy::redactPII($text)` replaces CNICs,
+  phone numbers, IBANs and email addresses with `[CNIC]`, `[phone]`,
+  `[IBAN]` and `[email]`, or with `style: 'mask'` replaces their letters and
+  digits with `X`. Options `types`, `labels`, `mask` and `acrossLines`.
+  Returns `RedactedText` (`text`, `counts` by kind, `count`).
+
 ## 2.10.0
 
 Minor release: reading million, billion, arab and kharab amounts. Data

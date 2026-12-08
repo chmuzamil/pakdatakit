@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `findPhones(text, {types})` finds Pakistani phone numbers of every kind
+  (mobile, landline, UAN, toll-free, premium) in free text and returns a
+  `PhoneMatch` for each (`raw`, `type`, `formatted`, `e164`, `areaCode`,
+  `start`, `end`). Numbers touching a letter or another digit are skipped.
+- `findIBANs(text)` finds Pakistani IBANs in free text, written unbroken or
+  with spaces or hyphens, in any case, and returns an `IbanMatch` for each
+  (`raw`, `iban`, `formatted`, `bankCode`, `valid`, `start`, `end`).
+- `redactPII(text, {types, style, labels, mask, acrossLines})`
+  (`package:pakdatakit/privacy.dart`) removes CNICs, phone numbers, IBANs
+  and email addresses in one pass, with labels (`[CNIC]`, `[phone]`,
+  `[IBAN]`, `[email]`) or with `style: RedactStyle.mask`. Returns
+  `RedactedText` (`text`, `counts` by `PIIType`, `count`).
+
 ## 2.10.0
 
 Minor release: reading million, billion, arab and kharab amounts. Data

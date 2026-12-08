@@ -13,7 +13,7 @@
   `formatted`, `bank_code`, `valid`, `start`, `end`); an IBAN with a bad
   checksum is still returned, with `valid=False`.
 - `redact_pii(text, types=None, style="label", labels=None, mask="X",
-  across_lines=False)` replaces CNICs, phone numbers, IBANs and email
+across_lines=False)` replaces CNICs, phone numbers, IBANs and email
   addresses in free text with a label (`[CNIC]`, `[phone]`, `[IBAN]`,
   `[email]`) or masks their letters and digits, and returns `RedactedText`
   (`text`, `counts`, `count`).

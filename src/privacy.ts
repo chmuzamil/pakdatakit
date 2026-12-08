@@ -171,7 +171,8 @@ export function redactPII(
     } else if (span.type === 'iban') {
       // Keep the leading `PK`, and any separator inside it.
       const k = raw.search(/[Kk]/) + 1;
-      replacement = raw.slice(0, k) + raw.slice(k).replace(MASKED_CHAR, () => mask);
+      replacement =
+        raw.slice(0, k) + raw.slice(k).replace(MASKED_CHAR, () => mask);
     } else {
       replacement = raw.replace(MASKED_CHAR, () => mask);
     }

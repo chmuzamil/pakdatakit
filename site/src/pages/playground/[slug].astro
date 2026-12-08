@@ -3,6 +3,8 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import registry from '../../components/playground/registry.json';
 import '../../styles/playground.css';
+import RaastQrCta from '../../components/RaastQrCta.astro';
+import IbanCta from '../../components/IbanCta.astro';
 import { CNICPlayground } from '../../components/playground/pages/CNICPlayground';
 import { PassportPlatesPlayground } from '../../components/playground/pages/PassportPlatesPlayground';
 import { FormInputsPlayground } from '../../components/playground/pages/FormInputsPlayground';
@@ -43,6 +45,13 @@ const { tool } = Astro.props;
     tableOfContents: false,
   }}
 >
+  {tool.slug === 'raast' && (
+    <RaastQrCta
+      title="Just need a Raast QR for your shop or account?"
+      description="Make a printable one at raast-qr.com, with your bank's name and a download. No code needed."
+    />
+  )}
+  {tool.slug === 'iban' && <IbanCta />}
   <p class="pdk-privacy">Runs in your browser: nothing you type is uploaded or stored.</p>
   {tool.slug === 'cnic' && <CNICPlayground client:load />}
   {tool.slug === 'passport-plates' && <PassportPlatesPlayground client:load />}

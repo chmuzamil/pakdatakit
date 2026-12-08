@@ -260,6 +260,8 @@ export const API: Record<string, Api> = {
     php: 'WhatsApp::createLink',
   },
   // iban
+  accountToIban: { cs: 'Iban.AccountToIban', php: 'Iban::accountToIban' },
+  getIbanRules: { cs: 'Iban.GetIbanRules', php: 'Iban::getIbanRules' },
   validateIBAN: { cs: 'Iban.Validate', php: 'Iban::validate' },
   getBankFromIBAN: { cs: 'Iban.GetBank', php: 'Iban::getBank' },
   getBankInfo: { cs: 'Iban.GetBankInfo', php: 'Iban::getBankInfo' },

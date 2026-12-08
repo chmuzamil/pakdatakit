@@ -444,6 +444,12 @@ final class VectorTest extends TestCase
             'getBankFromIBAN' => $one(Iban::getBank(...)),
             'getBankInfo' => $one(Iban::getBankInfo(...)),
             'getBanks' => static fn (array $a, array $k): mixed => Iban::getBanks(),
+            'getIbanRules' => static fn (array $a, array $k): mixed => Iban::getIbanRules(),
+            'accountToIban' => static fn (array $a, array $k): mixed => Iban::accountToIban(
+                self::str($a[0]),
+                self::str($a[1]),
+                self::optStr($k['branch'] ?? null),
+            ),
             'getCityByPostalCode' => $one(Postal::getCity(...)),
             'getPostalCode' => $one(Postal::getCode(...)),
             'getPostalCodes' => $one(Postal::getCodes(...)),

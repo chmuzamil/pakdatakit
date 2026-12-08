@@ -34,7 +34,12 @@
       "BankBicSource",
       "BankSwiftSource",
       "BankInfo",
-      "Iban"
+      "Iban",
+      "IbanRuleInput",
+      "IbanRuleEvidence",
+      "AccountToIbanError",
+      "IbanRule",
+      "AccountToIbanResult"
     ],
     "incometax": [
       "SalaryTaxSlab",
@@ -117,7 +122,13 @@
     "geo": ["Geo"],
     "hijri": ["HijriDate", "Hijri"],
     "holidays": ["Holiday", "Holidays"],
-    "iban": ["BankSwiftSource", "BankInfo", "Iban"],
+    "iban": [
+      "BankSwiftSource",
+      "BankInfo",
+      "Iban",
+      "IbanRule",
+      "AccountToIbanResult"
+    ],
     "incometax": [
       "SalaryTaxSlab",
       "SalaryTaxSurcharge",

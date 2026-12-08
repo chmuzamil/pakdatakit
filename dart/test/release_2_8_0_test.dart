@@ -104,4 +104,66 @@ void main() {
   test('FBR sale types', () {
     expect(getSaleTypes().first.saleType, 'Goods at Standard Rate (default)');
   });
+
+  group('accountToIban', () {
+    test('Bank Alfalah puts 00 after the branch code', () {
+      final result = accountToIban('ALFH', '0123-4567890123');
+      expect(result.ok, isTrue);
+      expect(result.bban, '0123004567890123');
+      expect(result.iban, 'PK60ALFH0123004567890123');
+      expect(validateIBAN(result.iban!), isTrue);
+      expect(result.evidence, IbanRuleEvidence.tested);
+    });
+
+    test('a 10-digit Meezan account number needs the branch code', () {
+      final missing = accountToIban('mezn ', '1234567890');
+      expect(missing.ok, isFalse);
+      expect(missing.reason, AccountToIbanError.needBranch);
+      expect(missing.ibanTool, 'https://www.meezanbank.com/iban-generator/');
+      expect(
+        accountToIban('MEZN', '1234567890', branch: '0101').iban,
+        'PK39MEZN0001011234567890',
+      );
+      expect(
+        accountToIban('MEZN', '۰۱۰۱ ۱۲۳۴۵۶۷۸۹۰').iban,
+        'PK39MEZN0001011234567890',
+      );
+    });
+
+    test('SadaPay takes the mobile number in any form', () {
+      final iban = accountToIban('SADA', '0300 1234567').iban;
+      expect(iban, startsWith('PK'));
+      expect(iban!.substring(8), '0000003001234567');
+      for (final mobile in ['+92 300 1234567', '923001234567', '3001234567']) {
+        expect(accountToIban('SADA', mobile).iban, iban);
+      }
+      expect(
+        accountToIban('SADA', '030012345').reason,
+        AccountToIbanError.length,
+      );
+    });
+
+    test('lengths a rule is not proven for are refused', () {
+      final result = accountToIban('HABB', '1234567890123');
+      expect(result.ok, isFalse);
+      expect(result.reason, AccountToIbanError.length);
+      expect(result.iban, isNull);
+      expect(result.message, startsWith('We expect 14 digits for this bank.'));
+      expect(accountToIban('XXXX', '1').reason, AccountToIbanError.unknownBank);
+      expect(
+        accountToIban('MEZN', 'PK39MEZN0001011234567890').reason,
+        AccountToIbanError.alreadyIban,
+      );
+    });
+
+    test('getIbanRules lists every rule sorted by code', () {
+      final rules = getIbanRules();
+      final codes = [for (final rule in rules) rule.code];
+      expect(codes, [...codes]..sort());
+      final meezan = rules.firstWhere((rule) => rule.code == 'MEZN');
+      expect(meezan.needsBranch, isTrue);
+      expect(meezan.input, IbanRuleInput.account);
+      expect(rules.where((rule) => !rule.convertible), isNotEmpty);
+    });
+  });
 }

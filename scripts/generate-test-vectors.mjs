@@ -475,6 +475,93 @@ each(
 );
 call('iban', 'getBanks', []);
 
+// Account number → IBAN: every rule's example, every accepted and refused
+// length, the branch code, mobile numbers in every form, and bad input.
+// Made-up numbers only: no real account appears here.
+const ibanRules = readData('iban-rules.json');
+call('iban', 'getIbanRules', []);
+const digitRun = (length) =>
+  Array.from({ length }, (_, i) => String((i * 7 + 3) % 10)).join('');
+for (const rule of ibanRules) {
+  if (rule.input === 'none') {
+    call('iban', 'accountToIban', [rule.code, '03001234567']);
+    call('iban', 'accountToIban', [rule.code, '0123456789012345']);
+    continue;
+  }
+  call('iban', 'accountToIban', [rule.code, rule.example]);
+  call('iban', 'accountToIban', [rule.code, rule.example], { branch: '0101' });
+  if (rule.input === 'account') {
+    for (let length = 6; length <= 21; length += 1) {
+      call('iban', 'accountToIban', [rule.code, digitRun(length)]);
+    }
+  }
+}
+for (const code of ['SADA', 'NAYA']) {
+  for (const mobile of [
+    '0300 1234567',
+    '03001234567',
+    '+92 300 1234567',
+    '923001234567',
+    '3001234567',
+    '۰۳۰۰۱۲۳۴۵۶۷',
+    '0300-1234567',
+    '0423 1234567',
+    '030012345',
+    '030012345678',
+    '+92 0300 1234567',
+    '0092 300 1234567',
+  ]) {
+    call('iban', 'accountToIban', [code, mobile]);
+  }
+}
+for (const [account, branch] of [
+  ['1234567890', undefined],
+  ['1234567890', '0101'],
+  ['1234567890', '01-01'],
+  ['1234567890', '۰۱۰۱'],
+  ['1234567890', '101'],
+  ['1234567890', '01011'],
+  ['1234567890', 'ab12'],
+  ['1234567890', ''],
+  ['0101 1234567890', '9999'],
+  ['01011234567890', undefined],
+]) {
+  call(
+    'iban',
+    'accountToIban',
+    ['MEZN', account],
+    branch === undefined ? undefined : { branch },
+  );
+}
+for (const [code, account] of [
+  ['mezn', '01011234567890'],
+  [' MEZN ', '01011234567890'],
+  ['ZZZZ', '01011234567890'],
+  ['', '01011234567890'],
+  ['SCBL', '0123456789012345'],
+  ['HABB', ''],
+  ['HABB', '   '],
+  ['HABB', '0123-4567890A-23'],
+  ['HABB', 'PK29HABB0001234567890123'],
+  ['HABB', 'pk29 habb 0001 2345 6789 0123'],
+  ['HABB', '+01234567890123'],
+  ['HABB', '0123.45678901.23'],
+  ['HABB', '0123/45678901/23'],
+  ['HABB', '(0123) 45678901 23'],
+  ['HABB', '۰۱۲۳-۴۵۶۷۸۹۰۱-۲۳'],
+  ['HABB', '٠١٢٣٤٥٦٧٨٩٠١٢٣'],
+  ['ALFH', '0123-4567890123'],
+  ['ALFH', '23-4567890123'],
+  ['ALFH', '1234567890'],
+  ['UNIL', '456789012'],
+  ['UNIL', '0123-456789012'],
+  ['UNIL', '012345678901'],
+  ['BAHL', '0001-0001-234567-01-2'],
+  ['ABPA', '0123 0010012345678901'],
+]) {
+  call('iban', 'accountToIban', [code, account]);
+}
+
 // Postal --------------------------------------------------------------------
 // Every code in Pakistan Post's directory: those of listed cities return the
 // city, the rest (towns and villages) return null.

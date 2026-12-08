@@ -800,6 +800,26 @@ starlight-tabs [role='tabpanel'] {
   line-height: 1.55;
   color: var(--sl-color-gray-2);
 }
+.pdk-hero-new {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--sl-color-white);
+  text-decoration: none;
+}
+.pdk-hero-new:hover {
+  color: var(--sl-color-text-accent);
+}
+.pdk-hero-new-tag {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--sl-color-accent);
+  border-radius: 0.25rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-text-accent);
+}
 .pdk-hero-docs {
   font-size: var(--sl-text-sm);
   font-weight: 600;

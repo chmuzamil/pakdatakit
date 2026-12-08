@@ -43,6 +43,30 @@ Websites and SWIFT/BIC (`data/sources/bank-details.json`):
    page and `checkedAt`; set `swiftReason` where there is none.
 3. Run `node scripts/generate-data.mjs`, then the vector and port tests.
 
+## Account number to IBAN rules <!-- dataset: iban-rules -->
+
+`data/iban-rules.json` is edited by hand. There is no single source: each bank
+fills the account-number part of the IBAN its own way, so each rule carries its
+own evidence (`official`, `tested` or `published`).
+
+Checklist:
+
+- [ ] Each `ibanTool` and `sourceUrl` still loads, and the bank's own page
+      still says the same.
+- [ ] Each rule still gives the IBAN the bank's app shows. Check at least one
+      real account per bank, and never commit its number: examples and test
+      vectors are made up.
+- [ ] A new bank or a new account-number length: add it only with evidence,
+      and only for the lengths that evidence covers. Anything else stays
+      refused.
+- [ ] Mergers: a merged bank's accounts may move to a new format. Check
+      before keeping its rule.
+- [ ] Keep the rules the same as raast-qr.com/iban/ (`src/iban-convert.ts` in
+      that repo). If one changes, change both.
+- [ ] Update `checkedAt` on each rule you checked, then run
+      `npm run build && node scripts/generate-test-vectors.mjs` and the port
+      tests.
+
 ## Mobile prefixes (PTA) <!-- dataset: networks -->
 
 Sources:

@@ -2000,7 +2000,7 @@
     {
       "id": "iban",
       "name": "PakDataKit",
-      "import": "use PakDataKit\\BankSwiftSource;\nuse PakDataKit\\BankInfo;\nuse PakDataKit\\Iban;",
+      "import": "use PakDataKit\\BankSwiftSource;\nuse PakDataKit\\BankInfo;\nuse PakDataKit\\Iban;\n// ...",
       "source": "php/src",
       "doc": "",
       "entries": [
@@ -2164,7 +2164,7 @@
           "kind": "class",
           "name": "Iban",
           "signature": "final class Iban",
-          "doc": "Pakistani IBAN validation and bank lookup.",
+          "doc": "Pakistani IBAN validation, bank lookup and account-number-to-IBAN\ncalculation.",
           "fields": [],
           "methods": [
             {
@@ -2231,9 +2231,246 @@
                 "type": "list<BankInfo>",
                 "doc": ""
               }
+            },
+            {
+              "kind": "method",
+              "name": "getIbanRules",
+              "signature": "public static function getIbanRules(): array",
+              "doc": "Lists the banks and wallets accountToIban() knows, sorted by code: each\none's rule, the evidence for it, and the banks whose IBAN can't be\nworked out from the account number (`convertible` false).",
+              "params": [],
+              "returns": {
+                "type": "list<IbanRule>",
+                "doc": "Every rule, including the banks that can't be converted"
+              }
+            },
+            {
+              "kind": "method",
+              "name": "accountToIban",
+              "signature": "public static function accountToIban(\n    string $bankCode,\n    string $account,\n    ?string $branch = null,\n): AccountToIbanResult",
+              "doc": "Works out the IBAN from the account number a customer sees on their\ncheque book or banking app, for the banks whose rule is known (see\ngetIbanRules()). SadaPay and NayaPay take the mobile number.\n\nEach bank fills the IBAN from its account numbers in its own way, so\nevery bank has its own rule, and only the account-number lengths a rule\nis proven for are converted. Any other length is refused: a wrong rule\nwould still give an IBAN that passes validate(), for someone else's\naccount. This is a calculation, not a check that the account exists or\nbelongs to anyone: confirm the IBAN with the account holder or the bank\nbefore sending money.\n\nSpaces, dashes, dots and slashes are ignored, and Urdu digits are read.\nNever throws.\n\n```php\nIban::accountToIban('MEZN', '0101 1234567890')->iban; // 'PK39MEZN0001011234567890'\nIban::accountToIban('MEZN', '1234567890', branch: '0101')->ok; // true\nIban::accountToIban('ALFH', '0123-4567890123')->iban; // 'PK60ALFH0123004567890123'\nIban::accountToIban('HABB', '1234567890123')->reason; // 'length'\n```",
+              "params": [
+                {
+                  "name": "$bankCode",
+                  "type": "string",
+                  "default": null,
+                  "doc": "4-letter IBAN bank code, such as `MEZN` (see getBanks())"
+                },
+                {
+                  "name": "$account",
+                  "type": "string",
+                  "default": null,
+                  "doc": "The account number, or the mobile number for SadaPay and NayaPay"
+                },
+                {
+                  "name": "$branch",
+                  "type": "?string",
+                  "default": "null",
+                  "doc": "The 4-digit branch code, for a 10-digit Meezan account number"
+                }
+              ],
+              "returns": {
+                "type": "AccountToIbanResult",
+                "doc": "The IBAN, or the reason it can't be worked out"
+              }
             }
           ],
           "source": "php/src/Iban.php"
+        },
+        {
+          "kind": "class",
+          "name": "IbanRule",
+          "signature": "final readonly class IbanRule",
+          "doc": "One bank's rule for turning an account number into an IBAN, from\nIban::getIbanRules().",
+          "fields": [
+            {
+              "name": "code",
+              "type": "string",
+              "default": null,
+              "doc": "4-letter IBAN bank code, as in Iban::getBankInfo().",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "input",
+              "type": "string",
+              "default": null,
+              "doc": "`account` (the account number), `mobile` (a wallet that uses the\nmobile number) or `none` (the IBAN can't be worked out; see `reason`).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "convertible",
+              "type": "bool",
+              "default": null,
+              "doc": "False when the IBAN can't be worked out from the number.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidence",
+              "type": "string",
+              "default": null,
+              "doc": "How the rule is known: `official` (the bank's own IBAN page or\ngenerator), `tested` (real accounts checked against the IBAN the\nbank's app shows) or `published` (account numbers and IBANs that\norganisations publish for donations).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidenceNote",
+              "type": "string",
+              "default": null,
+              "doc": "What the evidence is, in one sentence.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "sourceUrl",
+              "type": "?string",
+              "default": null,
+              "doc": "The bank's own page for the rule, or null.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "checkedAt",
+              "type": "string",
+              "default": null,
+              "doc": "When the rule was last checked (YYYY-MM-DD).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "format",
+              "type": "?string",
+              "default": null,
+              "doc": "What the customer sees, e.g. \"14 digits: the 4-digit branch code and …\".",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "rule",
+              "type": "?string",
+              "default": null,
+              "doc": "The rule in one sentence.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "accepted",
+              "type": "?string",
+              "default": null,
+              "doc": "The lengths that are converted, in words, e.g. \"14 digits\".",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "example",
+              "type": "?string",
+              "default": null,
+              "doc": "A made-up account number in the bank's format.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "needsBranch",
+              "type": "bool",
+              "default": null,
+              "doc": "True when a shorter account number also needs the branch code (Meezan).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "reason",
+              "type": "?string",
+              "default": null,
+              "doc": "Why the IBAN can't be worked out (`convertible` false), otherwise null.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "ibanTool",
+              "type": "?string",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [],
+          "source": "php/src/IbanRule.php"
+        },
+        {
+          "kind": "class",
+          "name": "AccountToIbanResult",
+          "signature": "final readonly class AccountToIbanResult",
+          "doc": "Result of Iban::accountToIban(). When `ok` is true, `iban`, `bban`,\n`bankCode` and `evidence` are set; otherwise `reason` and `message` are\n(and `ibanTool` where the bank has a generator).\n\nA calculated IBAN is not a check that the account exists or belongs to\nanyone: confirm it with the account holder or the bank before sending money.",
+          "fields": [
+            {
+              "name": "ok",
+              "type": "bool",
+              "default": null,
+              "doc": "True when the IBAN was worked out.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "iban",
+              "type": "?string",
+              "default": "null",
+              "doc": "The IBAN, 24 characters without spaces.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bban",
+              "type": "?string",
+              "default": "null",
+              "doc": "The 16-character account part of the IBAN (characters 9-24).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "bankCode",
+              "type": "?string",
+              "default": "null",
+              "doc": "The 4-letter bank code.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "evidence",
+              "type": "?string",
+              "default": "null",
+              "doc": "`official`, `tested` or `published` (see IbanRule::$evidence).",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "reason",
+              "type": "?string",
+              "default": "null",
+              "doc": "Why the IBAN could not be made: `unknown_bank`, `empty`,\n`not_digits`, `already_iban`, `need_branch`, `length` or\n`not_convertible`.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "message",
+              "type": "?string",
+              "default": "null",
+              "doc": "A sentence to show the user.",
+              "static": false,
+              "readonly": true
+            },
+            {
+              "name": "ibanTool",
+              "type": "?string",
+              "default": "null",
+              "doc": "The bank's own IBAN generator, where it has one.",
+              "static": false,
+              "readonly": true
+            }
+          ],
+          "methods": [],
+          "source": "php/src/AccountToIbanResult.php"
         }
       ]
     },

@@ -299,6 +299,7 @@ const Map<String, Set<String>> allowedKwargs = {
   'numberToWords': {'language'},
   'amountInWords': {'language', 'cheque'},
   'validateRaastQr': {'now', 'expiresSoonMs'},
+  'accountToIban': {'branch'},
   'createRaastP2PQr': {
     'iban',
     'scheme',
@@ -386,6 +387,9 @@ final Map<String, Call> functions = {
   'getBankFromIBAN': one(getBankFromIBAN),
   'getBankInfo': one(getBankInfo),
   'getBanks': (a, k) => getBanks(),
+  'getIbanRules': (a, k) => getIbanRules(),
+  'accountToIban': (a, k) =>
+      accountToIban(str(a[0]), str(a[1]), branch: optStr(k['branch'])),
   'getCityByPostalCode': one(getCityByPostalCode),
   'getPostalCode': one(getPostalCode),
   'getPostalCodes': one(getPostalCodes),

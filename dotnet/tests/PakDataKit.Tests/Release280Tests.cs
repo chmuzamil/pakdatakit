@@ -159,4 +159,47 @@ public sealed class Release280Tests
         Assert.Equal(["0074", "0099"], result.Errors.Select(e => e.Code));
         Assert.Equal("Goods at Standard Rate (default)", FbrInvoice.GetSaleTypes()[0].SaleType);
     }
+
+    [Fact]
+    public void WorksOutIbansFromAccountNumbers()
+    {
+        var alfalah = Iban.AccountToIban("alfh ", "0123-4567890123");
+        Assert.True(alfalah.Ok);
+        Assert.Equal("0123004567890123", alfalah.Bban);
+        Assert.Equal("PK60ALFH0123004567890123", alfalah.Iban);
+        Assert.Equal("ALFH", alfalah.BankCode);
+        Assert.True(Iban.Validate(alfalah.Iban));
+
+        Assert.Equal("PK39MEZN0001011234567890", Iban.AccountToIban("MEZN", "0101 1234567890").Iban);
+        var noBranch = Iban.AccountToIban("MEZN", "1234567890");
+        Assert.Equal(AccountToIbanError.NeedBranch, noBranch.Reason);
+        Assert.NotNull(noBranch.IbanTool);
+        Assert.Equal("PK39MEZN0001011234567890", Iban.AccountToIban("MEZN", "1234567890", branch: "0101").Iban);
+
+        var sadaPay = Iban.AccountToIban("SADA", "0300 1234567").Iban;
+        Assert.NotNull(sadaPay);
+        Assert.Equal(sadaPay, Iban.AccountToIban("SADA", "+92 300 1234567").Iban);
+        Assert.Equal(sadaPay, Iban.AccountToIban("SADA", "3001234567").Iban);
+        Assert.Equal(sadaPay, Iban.AccountToIban("SADA", "۰۳۰۰۱۲۳۴۵۶۷").Iban);
+        Assert.Equal(AccountToIbanError.Length, Iban.AccountToIban("SADA", "0300123456").Reason);
+
+        var refused = Iban.AccountToIban("HABB", "1234567890123");
+        Assert.False(refused.Ok);
+        Assert.Equal(AccountToIbanError.Length, refused.Reason);
+        Assert.Null(refused.Iban);
+        Assert.StartsWith("We expect 14 digits", refused.Message);
+        Assert.Equal(AccountToIbanError.UnknownBank, Iban.AccountToIban("XXXX", "1").Reason);
+        Assert.Equal(AccountToIbanError.NotConvertible, Iban.AccountToIban("JSBL", "1").Reason);
+    }
+
+    [Fact]
+    public void ListsIbanRulesByCode()
+    {
+        var rules = Iban.GetIbanRules();
+        Assert.Equal(rules.Select(r => r.Code).Order(StringComparer.Ordinal), rules.Select(r => r.Code));
+        var meezan = Assert.Single(rules, r => r.Code == "MEZN");
+        Assert.True(meezan.NeedsBranch);
+        Assert.Equal(IbanRuleInput.Mobile, Assert.Single(rules, r => r.Code == "SADA").Input);
+        Assert.False(Assert.Single(rules, r => r.Code == "JSBL").Convertible);
+    }
 }

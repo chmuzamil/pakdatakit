@@ -1,0 +1,64 @@
+---
+/**
+ * The account-number rules from data/iban-rules.json, one row per bank, with
+ * the evidence for each. Read at build time, so the table can't drift from
+ * what accountToIban() does.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Rule {
+  code: string;
+  input: 'account' | 'mobile' | 'none';
+  evidence: 'official' | 'tested' | 'published';
+  format?: string;
+  rule?: string;
+  reason?: string;
+  ibanTool: string | null;
+}
+const root = join(process.cwd(), '..');
+const json = (file: string) => JSON.parse(readFileSync(join(root, 'data', file), 'utf8'));
+const rules = json('iban-rules.json') as Rule[];
+const banks = new Map((json('banks.json') as { code: string; name: string }[]).map((b) => [b.code, b.name]));
+const name = (code: string) => banks.get(code) ?? code;
+const convertible = rules.filter((r) => r.input !== 'none').sort((a, b) => name(a.code).localeCompare(name(b.code)));
+// JazzCash and Easypaisa each have two codes with the same answer: show one row.
+const seen = new Set<string>();
+const other = rules
+  .filter((r) => r.input === 'none')
+  .filter((r) => (seen.has(r.reason ?? '') ? false : (seen.add(r.reason ?? ''), true)));
+---
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Bank</th>
+      <th scope="col">Account number</th>
+      <th scope="col">Rule</th>
+      <th scope="col">Evidence</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      convertible.map((r) => (
+        <tr>
+          <td>
+            {name(r.code)} (<code>{r.code}</code>)
+          </td>
+          <td>{r.format}</td>
+          <td>{r.rule}</td>
+          <td>{r.evidence}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+Not convertible: the IBAN can't be worked out from the number for {
+  other.map((r, i) => (
+    <>
+      {i > 0 ? (i === other.length - 1 ? ' and ' : ', ') : ''}
+      {r.ibanTool ? <a href={r.ibanTool} rel="noopener">{name(r.code)}</a> : name(r.code)}
+    </>
+  ))
+}. <code>accountToIban()</code> returns <code>not_convertible</code> for them, with the bank's own generator where there is one.

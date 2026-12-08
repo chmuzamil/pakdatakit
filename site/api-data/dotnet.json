@@ -2701,6 +2701,304 @@
           "methods": []
         },
         {
+          "kind": "enum",
+          "name": "IbanRuleInput",
+          "signature": "public enum IbanRuleInput",
+          "doc": "What {@link Iban.AccountToIban} takes for a bank.",
+          "values": [
+            {
+              "name": "Account",
+              "doc": "The account number."
+            },
+            {
+              "name": "Mobile",
+              "doc": "The mobile number (a wallet such as SadaPay or NayaPay)."
+            },
+            {
+              "name": "None",
+              "doc": "The IBAN can't be worked out from the number (see {@link IbanRule.Reason})."
+            }
+          ],
+          "fields": [],
+          "methods": []
+        },
+        {
+          "kind": "enum",
+          "name": "IbanRuleEvidence",
+          "signature": "public enum IbanRuleEvidence",
+          "doc": "How a bank's account-number rule is known.",
+          "values": [
+            {
+              "name": "Official",
+              "doc": "The bank's own IBAN page or generator."
+            },
+            {
+              "name": "Tested",
+              "doc": "Real accounts checked against the IBAN the bank's app shows."
+            },
+            {
+              "name": "Published",
+              "doc": "Account numbers and IBANs that organisations publish for donations."
+            }
+          ],
+          "fields": [],
+          "methods": []
+        },
+        {
+          "kind": "enum",
+          "name": "AccountToIbanError",
+          "signature": "public enum AccountToIbanError",
+          "doc": "Why {@link Iban.AccountToIban} could not make an IBAN.",
+          "values": [
+            {
+              "name": "UnknownBank",
+              "doc": "There is no rule for the bank code (`unknown_bank`)."
+            },
+            {
+              "name": "Empty",
+              "doc": "No number was given (`empty`)."
+            },
+            {
+              "name": "NotDigits",
+              "doc": "The number has characters other than digits (`not_digits`)."
+            },
+            {
+              "name": "AlreadyIban",
+              "doc": "The input is already an IBAN (`already_iban`)."
+            },
+            {
+              "name": "NeedBranch",
+              "doc": "The account number needs the 4-digit branch code (`need_branch`)."
+            },
+            {
+              "name": "Length",
+              "doc": "The rule is not proven for this length, so it is refused (`length`)."
+            },
+            {
+              "name": "NotConvertible",
+              "doc": "The bank's IBAN can't be worked out from the number (`not_convertible`)."
+            }
+          ],
+          "fields": [],
+          "methods": []
+        },
+        {
+          "kind": "record",
+          "name": "IbanRule",
+          "signature": "public sealed record IbanRule(string Code, IbanRuleInput Input, bool Convertible, IbanRuleEvidence Evidence, string EvidenceNote, string? SourceUrl, string CheckedAt, string? Format, string? Rule, string? Accepted, string? Example, bool NeedsBranch, string? Reason, string? IbanTool)",
+          "doc": "One bank's rule for turning an account number into an IBAN.",
+          "fields": [
+            {
+              "name": "Code",
+              "type": "string",
+              "default": null,
+              "doc": "4-letter IBAN bank code, as in {@link Iban.GetBankInfo}.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Input",
+              "type": "IbanRuleInput",
+              "default": null,
+              "doc": "The account number, the mobile number, or none (the IBAN can't be worked out).",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Convertible",
+              "type": "bool",
+              "default": null,
+              "doc": "`false` when the IBAN can't be worked out from the number.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Evidence",
+              "type": "IbanRuleEvidence",
+              "default": null,
+              "doc": "How the rule is known.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "EvidenceNote",
+              "type": "string",
+              "default": null,
+              "doc": "What the evidence is, in one sentence.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "SourceUrl",
+              "type": "string?",
+              "default": null,
+              "doc": "The bank's own page for the rule, or `null`.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "CheckedAt",
+              "type": "string",
+              "default": null,
+              "doc": "When the rule was last checked (`YYYY-MM-DD`).",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Format",
+              "type": "string?",
+              "default": null,
+              "doc": "What the customer sees, e.g. \"14 digits: the 4-digit branch code and …\".",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Rule",
+              "type": "string?",
+              "default": null,
+              "doc": "The rule in one sentence.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Accepted",
+              "type": "string?",
+              "default": null,
+              "doc": "The lengths that are converted, in words, e.g. \"14 digits\".",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Example",
+              "type": "string?",
+              "default": null,
+              "doc": "A made-up account number in the bank's format.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "NeedsBranch",
+              "type": "bool",
+              "default": null,
+              "doc": "`true` when a shorter account number also needs the branch code (Meezan).",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Reason",
+              "type": "string?",
+              "default": null,
+              "doc": "Why the IBAN can't be worked out (`Convertible` is `false`), otherwise `null`.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "IbanTool",
+              "type": "string?",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            }
+          ],
+          "methods": []
+        },
+        {
+          "kind": "record",
+          "name": "AccountToIbanResult",
+          "signature": "public sealed record AccountToIbanResult(bool Ok, string? Iban, string? Bban, string? BankCode, IbanRuleEvidence? Evidence, AccountToIbanError? Reason, string? Message, string? IbanTool)",
+          "doc": "The result of {@link Iban.AccountToIban}: the IBAN when {@link AccountToIbanResult.Ok}\nis `true`, otherwise the reason it can't be worked out. A calculated\nIBAN is not a check that the account exists or belongs to anyone.",
+          "fields": [
+            {
+              "name": "Ok",
+              "type": "bool",
+              "default": null,
+              "doc": "`true` when an IBAN was worked out.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Iban",
+              "type": "string?",
+              "default": null,
+              "doc": "The IBAN, 24 characters without spaces; `null` on failure.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Bban",
+              "type": "string?",
+              "default": null,
+              "doc": "The 16-character account part of the IBAN (characters 9–24); `null` on failure.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "BankCode",
+              "type": "string?",
+              "default": null,
+              "doc": "The 4-letter bank code; `null` on failure.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Evidence",
+              "type": "IbanRuleEvidence?",
+              "default": null,
+              "doc": "How the bank's rule is known; `null` on failure.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Reason",
+              "type": "AccountToIbanError?",
+              "default": null,
+              "doc": "Why no IBAN was made; `null` on success.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "Message",
+              "type": "string?",
+              "default": null,
+              "doc": "A sentence to show the user; `null` on success.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            },
+            {
+              "name": "IbanTool",
+              "type": "string?",
+              "default": null,
+              "doc": "The bank's own IBAN generator, where it has one; `null` on success.",
+              "static": false,
+              "readonly": false,
+              "accessors": "get; init"
+            }
+          ],
+          "methods": []
+        },
+        {
           "kind": "class",
           "name": "Iban",
           "signature": "public static class Iban",
@@ -2770,6 +3068,47 @@
               "returns": {
                 "type": "IReadOnlyList<BankInfo>",
                 "doc": "All banks, in dataset order."
+              }
+            },
+            {
+              "kind": "method",
+              "name": "GetIbanRules",
+              "signature": "public static IReadOnlyList<IbanRule> GetIbanRules()",
+              "doc": "Lists the banks and wallets {@link Iban.AccountToIban} knows, sorted by\ncode: each one's rule, the evidence for it, and the banks whose IBAN\ncan't be worked out from the account number\n({@link IbanRule.Convertible} is `false`).",
+              "params": [],
+              "returns": {
+                "type": "IReadOnlyList<IbanRule>",
+                "doc": "Every rule, including the banks that can't be converted."
+              }
+            },
+            {
+              "kind": "method",
+              "name": "AccountToIban",
+              "signature": "public static AccountToIbanResult AccountToIban(\n    string? bankCode,\n    string? account,\n    string? branch = null)",
+              "doc": "Works out the IBAN from the account number a customer sees on their\ncheque book or banking app, for the banks whose rule is known (see\n{@link Iban.GetIbanRules}). SadaPay and NayaPay take the mobile number.\n\nEach bank fills the IBAN from its account numbers in its own way, so\nevery bank has its own rule, and only the account-number lengths a rule\nis proven for are converted. Unknown lengths are refused\n({@link AccountToIbanError.Length}): a wrong rule would still give\nan IBAN that passes {@link Iban.Validate}, for someone else's account.\n\nThis is a calculation, not verification of an account: it does not\ncheck that the account exists or belongs to anyone. Confirm the IBAN\nwith the account holder or the bank before sending money.\n\nSpaces, dashes, dots and slashes are ignored, and Urdu digits are read.\n\n```csharp\nIban.AccountToIban(\"MEZN\", \"0101 1234567890\").Iban;            // \"PK39MEZN0001011234567890\"\nIban.AccountToIban(\"MEZN\", \"1234567890\", branch: \"0101\").Ok;   // true\nIban.AccountToIban(\"ALFH\", \"0123-4567890123\").Bban;            // \"0123004567890123\"\nIban.AccountToIban(\"HABB\", \"1234567890123\").Reason;            // AccountToIbanError.Length\n```",
+              "params": [
+                {
+                  "name": "bankCode",
+                  "type": "string?",
+                  "default": null,
+                  "doc": "4-letter IBAN bank code, such as `MEZN` (see {@link Iban.GetBanks})."
+                },
+                {
+                  "name": "account",
+                  "type": "string?",
+                  "default": null,
+                  "doc": "The account number, or the mobile number for SadaPay and NayaPay."
+                },
+                {
+                  "name": "branch",
+                  "type": "string?",
+                  "default": "null",
+                  "doc": "The 4-digit branch code, for a 10-digit Meezan account number."
+                }
+              ],
+              "returns": {
+                "type": "AccountToIbanResult",
+                "doc": "The IBAN, or the reason it can't be worked out. Never throws."
               }
             }
           ]

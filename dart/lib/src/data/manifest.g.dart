@@ -48,6 +48,28 @@ const List<Object?> manifestJson = <Object?>[
         'SBP\'s lists are undated web pages. SBP publishes no list of IBAN bank codes, so each code is confirmed from IBANs SBP itself printed. SWIFT/BIC codes printed by SBP or the institution\'s own domain are marked sbp or bank-site; codes found only in a SWIFT code directory (Wise) are marked directory and should be confirmed with the bank. 1LINK IMD codes are not included (no official public source).',
   },
   <String, Object?>{
+    'id': 'iban-rules',
+    'file': 'iban-rules.json',
+    'title': 'Account number to IBAN rules, bank by bank',
+    'issuer': 'Each bank (see each rule\'s evidence)',
+    'sourceUrl': 'https://www.mcb.com.pk/iban-tracker-form',
+    'sourceReference':
+        'No single source: each bank fills the account-number part of the IBAN its own way. Each rule carries its evidence: official (the bank\'s own IBAN page or generator), tested (real accounts checked against the IBAN shown in the bank\'s app, 2026-11-27) or published (account numbers and IBANs that charities publish for donations). Same rules as raast-qr.com/iban/.',
+    'sourceDate': null,
+    'retrievedAt': '2026-11-27',
+    'checkedAt': '2026-11-27',
+    'effectiveFrom': '2026-11-27',
+    'effectiveTo': null,
+    'coverage':
+        '14 banks and wallets with a rule (1 official, 11 tested, 2 published), and 7 bank codes whose IBAN can\'t be worked out from the number',
+    'recordCount': 21,
+    'nextExpectedUpdate': '2027-06-01',
+    'updateCadence':
+        'Every six months, and when a bank changes its account-number format or merges',
+    'notes':
+        'Only the account-number lengths each rule is proven for are converted; anything else is refused, because a wrong rule still gives an IBAN with valid check digits. No real account numbers are stored: examples are made up. Tested and published evidence is accepted for this dataset only (owner decision, 2026-12-08).',
+  },
+  <String, Object?>{
     'id': 'cities',
     'file': 'cities.json',
     'title': 'Cities and towns',

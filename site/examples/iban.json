@@ -3,6 +3,19 @@
   "title": "IBAN and banks",
   "examples": [
     {
+      "id": "account",
+      "title": "Account number to IBAN",
+      "fn": "accountToIban",
+      "args": ["ALFH", "0123-4567890123"],
+      "expected": {
+        "ok": true,
+        "iban": "PK60ALFH0123004567890123",
+        "bban": "0123004567890123",
+        "bankCode": "ALFH",
+        "evidence": "tested"
+      }
+    },
+    {
       "id": "validate",
       "title": "Validate an IBAN",
       "fn": "validateIBAN",

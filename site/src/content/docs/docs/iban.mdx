@@ -1,17 +1,19 @@
 ---
 title: IBAN and banks
-description: Validate Pakistani IBANs with the mod-97 checksum and look up the bank, its type and status from the bank code.
+description: Turn a Pakistani bank account number into its IBAN, bank by bank, validate IBANs with the mod-97 checksum and look up the bank, its type and status.
 head:
   - tag: title
-    content: 'Pakistan IBAN validation library and bank lookup | PakDataKit'
+    content: 'Account number to IBAN API, IBAN validation and banks | PakDataKit'
 ---
 
 import LangTabs from '../../../components/LangTabs.astro';
 import IbanWidget from '../../../components/widgets/IbanWidget.tsx';
+import AccountIbanWidget from '../../../components/widgets/AccountIbanWidget.tsx';
+import IbanRulesTable from '../../../components/IbanRulesTable.astro';
 
-`import { validateIBAN, getBankFromIBAN, getBankInfo } from 'pakdatakit/iban'`
+`import { accountToIban, validateIBAN, getBankFromIBAN, getBankInfo } from 'pakdatakit/iban'`
 
-A Pakistani IBAN is 24 characters: `PK`, two check digits, a four-letter bank code and a 16-digit account number. These functions check the format and checksum and name the bank.
+A Pakistani IBAN is 24 characters: `PK`, two check digits, a four-letter bank code and a 16-digit account number. These functions turn an account number into its IBAN, check the format and checksum, and name the bank.
 
 <IbanWidget client:visible />
 
@@ -19,11 +21,86 @@ A Pakistani IBAN is 24 characters: `PK`, two check digits, a four-letter bank co
 The checksum catches typos. It does not confirm the account exists or who owns it; only the bank (or a payment through it) can.
 :::
 
+## Account number to IBAN
+
+New in 2.9.0. Customers know their account number from the cheque book or app, but payments and Raast QR codes need the IBAN. Each bank fills the 16-character account part of the IBAN its own way, so `accountToIban()` has a rule for each bank and only converts the account-number lengths that rule is proven for.
+
+<AccountIbanWidget client:visible />
+
+:::caution[A wrong rule would still pass the checksum]
+An IBAN made with the wrong rule has valid check digits but belongs to someone else, so lengths a rule isn't proven for are refused rather than guessed. The result is a calculation, not a check that the account exists or who owns it: confirm the IBAN with the account holder or the bank before sending money.
+:::
+
+Each rule says what it rests on: `official` (the bank's own IBAN page), `tested` (real accounts checked against the IBAN in the bank's app) or `published` (account numbers and IBANs that charities publish for donations). No real account numbers are stored. Need a no-code converter for customers? [raast-qr.com/iban](https://raast-qr.com/iban/) uses the same rules.
+
+<IbanRulesTable />
+
 ## Examples
 
 <LangTabs module="iban" />
 
 ## Reference
+
+### accountToIban()
+
+```ts
+function accountToIban(
+  bankCode: string,
+  account: string,
+  options?: { branch?: string },
+): AccountToIbanResult;
+
+type AccountToIbanResult =
+  | {
+      ok: true;
+      iban: string;
+      bban: string;
+      bankCode: string;
+      evidence: 'official' | 'tested' | 'published';
+    }
+  | {
+      ok: false;
+      reason:
+        | 'unknown_bank'
+        | 'empty'
+        | 'not_digits'
+        | 'already_iban'
+        | 'need_branch'
+        | 'length'
+        | 'not_convertible';
+      message: string; // a sentence to show the user
+      ibanTool: string | null; // the bank's own IBAN generator, where it has one
+    };
+```
+
+**Parameters.** `bankCode`: the four-letter IBAN bank code, such as `MEZN`. `account`: the account number as printed (spaces, dashes, dots and slashes are ignored, Urdu digits are read); for SadaPay and NayaPay, the mobile number. `options.branch`: the 4-digit branch code, needed for a 10-digit Meezan account number.
+
+**Returns** the IBAN and its 16-character account part, or the reason it can't be worked out, with a message for the user.
+
+### getIbanRules()
+
+```ts
+function getIbanRules(): IbanRule[];
+
+interface IbanRule {
+  code: string;
+  input: 'account' | 'mobile' | 'none';
+  convertible: boolean;
+  evidence: 'official' | 'tested' | 'published';
+  evidenceNote: string;
+  sourceUrl: string | null;
+  checkedAt: string; // YYYY-MM-DD
+  format: string | null; // what the customer sees
+  rule: string | null; // the rule in one sentence
+  accepted: string | null; // the lengths that are converted
+  example: string | null; // a made-up account number
+  needsBranch: boolean;
+  reason: string | null; // why it can't be converted
+  ibanTool: string | null;
+}
+```
+
+**Returns** every rule, including the banks whose IBAN can't be worked out from the number. Use it for help text next to a bank picker.
 
 ### validateIBAN()
 

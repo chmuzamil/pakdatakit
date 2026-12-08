@@ -12,7 +12,7 @@ use PakDataKit\Internal\Data;
 final class PakData
 {
     /** Version of this package. */
-    public const PACKAGE_VERSION = '2.10.0';
+    public const PACKAGE_VERSION = '2.11.0';
 
     /** @var array<string, DataInfo>|null The manifest entries by id, in id order. */
     private static ?array $manifest = null;

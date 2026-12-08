@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.11.0
+
+Feature release: find phone numbers and IBANs in free text, and redact
+personal data with the new `pakdatakit/privacy` module. Data version
+unchanged (2026-12-08). Every port gives the same results on the shared
+test vectors.
 
 ### Added
 

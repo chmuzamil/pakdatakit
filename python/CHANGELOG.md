@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.11.0
+
+Minor release: finding phone numbers and IBANs in text, and redacting
+personal data. Data version unchanged (2026-12-08).
 
 ### Added
 

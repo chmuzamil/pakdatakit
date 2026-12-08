@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.10.0
+
+Feature release: `parseAmount` reads million, billion, arab and kharab.
+Data version unchanged (2026-12-08). Every port gives the same results on
+the shared test vectors.
 
 ### Added
 

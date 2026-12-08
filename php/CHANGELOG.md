@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.10.0
+
+Minor release: reading million, billion, arab and kharab amounts. Data
+version unchanged (2026-12-08).
 
 ### Added
 

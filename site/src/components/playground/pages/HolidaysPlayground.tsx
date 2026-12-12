@@ -5,9 +5,7 @@ import { CodePreview } from '../components/CodePreview';
 import { PlaygroundShell } from '../components/PlaygroundShell';
 import { ResultBadge } from '../components/ResultBadge';
 import { inputClassName } from '../utils/examples';
-
-const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 9 }, (_, i) => currentYear - 6 + i);
+import { useToday } from '../utils/useToday';
 
 function formatDay(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -18,15 +16,15 @@ function formatDay(iso: string): string {
   });
 }
 
-export function HolidaysPlayground() {
-  const [year, setYear] = useState(currentYear);
+export function HolidaysPlayground({ buildDay }: { buildDay: string }) {
+  const today = useToday(buildDay);
+  const currentYear = Number(today.slice(0, 4));
+  const years = Array.from({ length: 9 }, (_, i) => currentYear - 6 + i);
+  const [pickedYear, setYear] = useState<number | null>(null);
+  const year = pickedYear ?? currentYear;
   const [christian, setChristian] = useState(false);
-  const [checkDate, setCheckDate] = useState(() => {
-    const now = new Date();
-    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-      .map((n, i) => String(n).padStart(i === 0 ? 4 : 2, '0'))
-      .join('-');
-  });
+  const [pickedDate, setCheckDate] = useState<string | null>(null);
+  const checkDate = pickedDate ?? today;
 
   const holidays = useMemo(
     () => getPakistanHolidays(year, { includeChristianHolidays: christian }),

@@ -3,6 +3,7 @@
 // and the old API URLs by npm run check:redirects.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import registry from '../src/components/playground/registry.json' with { type: 'json' };
 import { HEADER_CSP } from '../site.config.mjs';
 
 const PAGES = [
@@ -157,6 +158,24 @@ for (const path of PAGES) {
     });
   }
 }
+
+// A page rendered with the build's date (or anything else the browser works out differently)
+// throws React error #418 once that day is over, so load every playground 40 days later.
+test('playgrounds hydrate cleanly long after the build', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(Date.now() + 40 * 24 * 60 * 60 * 1000);
+  const errors = [];
+  page.on('pageerror', (error) =>
+    errors.push(`${new URL(page.url()).pathname}: ${error.message}`),
+  );
+  for (const { slug } of registry) {
+    await page.goto(`/playground/${slug}/`);
+    await page.waitForFunction(
+      () => !document.querySelector('astro-island[ssr]'),
+    );
+  }
+  expect(errors).toEqual([]);
+});
 
 const TOOLS = [
   // The home page's live demo (CNIC tab).

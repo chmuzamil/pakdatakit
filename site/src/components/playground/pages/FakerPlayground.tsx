@@ -22,6 +22,10 @@ type Kind = (typeof kinds)[number]['id'];
 
 const counts = [1, 10, 50] as const;
 
+// Dates of birth and similar count back from `now`, so it is fixed too: without it the
+// same seed gives other dates tomorrow, and the built page differs from the browser's.
+const NOW = '2026-01-01';
+
 function toCsv(rows: Array<Person | Business>): string {
   if (rows.length === 0) return '';
   const keys = Object.keys(rows[0]!) as Array<keyof (Person | Business)>;
@@ -53,7 +57,10 @@ export function FakerPlayground() {
   const [count, setCount] = useState<(typeof counts)[number]>(1);
 
   const rows = useMemo(() => {
-    const faker = createFaker({ seed: seed.trim() || 0 });
+    const faker = createFaker({
+      seed: seed.trim() || 0,
+      now: new Date(NOW),
+    });
     const options = province
       ? { province: province as Person['province'] }
       : {};
@@ -78,10 +85,13 @@ export function FakerPlayground() {
 
   const code = `import { createFaker } from "pakdatakit-faker";
 
-const faker = createFaker({ seed: ${JSON.stringify(seed.trim() || '0')} });
+const faker = createFaker({
+  seed: ${JSON.stringify(seed.trim() || '0')},
+  now: new Date("${NOW}"),
+});
 ${count === 1 ? `faker.${kind}(${optionCode ? `{ ${optionCode} }` : ''});` : `faker.many(${count}, () => faker.${kind}(${optionCode ? `{ ${optionCode} }` : ''}));`}
 
-// Same seed → same data, on every machine.
+// Same seed and same now → same data, on every machine and every day.
 // Every CNIC, phone and IBAN passes pakdatakit's validators.`;
 
   return (

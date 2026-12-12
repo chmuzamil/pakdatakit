@@ -21,6 +21,7 @@ import {
   monoInputClassName,
   textareaClassName,
 } from '../utils/examples';
+import { useToday } from '../utils/useToday';
 
 const errorText: Record<RaastQrError, string> = {
   'not-a-raast-qr': 'Not a Pakistani payment QR code.',
@@ -70,7 +71,8 @@ function useQrImage(payload: string | null): string | null {
   return image && image.payload === payload ? image.url : null;
 }
 
-export function RaastPlayground() {
+export function RaastPlayground({ buildDay }: { buildDay: string }) {
+  const today = useToday(buildDay);
   const panel = useId();
   const [tab, setTab] = useState<Tab>('create');
   const [iban, setIban] = useState<string>(examples.iban);
@@ -81,11 +83,9 @@ export function RaastPlayground() {
 
   // QR codes with an amount must expire; this one stops working at 23:59 on the last day.
   const expiresAt = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() + Number(validDays));
-    date.setHours(23, 59, 0, 0);
-    return date;
-  }, [validDays]);
+    const [y, m, d] = today.split('-').map(Number);
+    return new Date(y!, m! - 1, d! + Number(validDays), 23, 59);
+  }, [today, validDays]);
 
   const created = useMemo(() => {
     try {
@@ -104,10 +104,16 @@ export function RaastPlayground() {
   }, [iban, amount, expiresAt, particulars]);
 
   const parseInput = tab === 'parse' ? toParse : (created.payload ?? '');
-  const check = useMemo(
-    () => (parseInput.trim() ? validateRaastQr(parseInput) : null),
-    [parseInput],
-  );
+  const check = useMemo(() => {
+    if (!parseInput.trim()) return null;
+    // The QR made here counts its days from `today`, so check it from then too; the real
+    // clock would call it expired on the first render of an old build.
+    const [y, m, d] = today.split('-').map(Number);
+    return validateRaastQr(
+      parseInput,
+      tab === 'create' ? { now: new Date(y!, m! - 1, d!) } : {},
+    );
+  }, [parseInput, tab, today]);
   const parsed = check?.qr ?? null;
   const bank = parsed?.iban ? getBankInfo(parsed.iban) : null;
   const image = useQrImage(tab === 'create' ? created.payload : null);

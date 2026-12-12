@@ -9,6 +9,7 @@ import { CodePreview } from '../components/CodePreview';
 import { OutputRow } from '../components/OutputRow';
 import { PlaygroundShell } from '../components/PlaygroundShell';
 import { inputClassName, monoInputClassName } from '../utils/examples';
+import { useToday } from '../utils/useToday';
 
 const provinces = [
   'Punjab',
@@ -18,15 +19,13 @@ const provinces = [
   'Islamabad',
 ] as const;
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export function SalesTaxPlayground() {
+export function SalesTaxPlayground({ buildDay }: { buildDay: string }) {
+  const today = useToday(buildDay);
   const [amount, setAmount] = useState('1000');
   const [kind, setKind] = useState<SalesTaxKind>('services');
   const [province, setProvince] = useState<string>('Punjab');
-  const [date, setDate] = useState(today());
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? today;
   const [inclusive, setInclusive] = useState(false);
 
   const value = Number(amount);

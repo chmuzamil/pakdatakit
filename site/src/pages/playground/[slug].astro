@@ -36,6 +36,7 @@ export function getStaticPaths() {
 }
 
 const { tool } = Astro.props;
+const buildDay = new Date().toISOString().slice(0, 10);
 ---
 
 <StarlightPage
@@ -67,15 +68,15 @@ const { tool } = Astro.props;
   {tool.slug === 'courier' && <CourierPlayground client:load />}
   {tool.slug === 'currency' && <CurrencyPlayground client:load />}
   {tool.slug === 'iban' && <IBANPlayground client:load />}
-  {tool.slug === 'raast' && <RaastPlayground client:load />}
+  {tool.slug === 'raast' && <RaastPlayground buildDay={buildDay} client:load />}
   {tool.slug === 'bills' && <BillsPlayground client:load />}
   {tool.slug === 'tax' && <TaxPlayground client:load />}
-  {tool.slug === 'sales-tax' && <SalesTaxPlayground client:load />}
+  {tool.slug === 'sales-tax' && <SalesTaxPlayground buildDay={buildDay} client:load />}
   {tool.slug === 'income-tax' && <IncomeTaxPlayground client:load />}
   {tool.slug === 'fbr-invoice' && <FbrInvoicePlayground client:load />}
   {tool.slug === 'text' && <TextPlayground client:load />}
   {tool.slug === 'slugify' && <SlugifyPlayground client:load />}
   {tool.slug === 'hijri' && <HijriPlayground client:load />}
-  {tool.slug === 'holidays' && <HolidaysPlayground client:load />}
+  {tool.slug === 'holidays' && <HolidaysPlayground buildDay={buildDay} client:load />}
   {tool.slug === 'faker' && <FakerPlayground client:load />}
 </StarlightPage>

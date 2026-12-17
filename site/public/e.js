@@ -8,6 +8,15 @@
 // in-app browsers inject scripts whose errors are not ours. At most 5 reports per page load.
 (function () {
   if (location.hostname !== 'pakdatakit.dev') return;
+  // Crawlers run pages with parts of the browser missing, and their failures are not visitors'
+  // (GlitchTip #153: OpenAI's, Baidu's, Meta's and Google's crawlers, no real browser).
+  if (
+    navigator.webdriver ||
+    /bot\/|crawl|spider|slurp|indexer|render|headless|lighthouse/i.test(
+      navigator.userAgent,
+    )
+  )
+    return;
   var origin = location.origin;
   var release =
     (document.currentScript &&

@@ -17,6 +17,12 @@
     )
   )
     return;
+  // Browsers older than the site's own syntax (`?.`, `??=`, class fields) fail to parse its
+  // scripts, so every page load would report. Promise.any and WeakRef together arrived with that
+  // syntax: Chrome 85, Firefox 79, Safari 14.1. The user agent cannot tell: the ones seen
+  // (GlitchTip, 24 Dec) sent false ones.
+  if (typeof Promise.any !== 'function' || typeof WeakRef !== 'function')
+    return;
   var origin = location.origin;
   var release =
     (document.currentScript &&

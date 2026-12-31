@@ -20,7 +20,7 @@ checks it against the data.
 | [Districts](https://www.pbs.gov.pk/wp-content/uploads/census_tables/tables/table_1_punjab_province.pdf) (`districts.json`) | 177 | Pakistan Bureau of Statistics (PBS); provincial governments | undated | 2026-11-16 | 2026-10-01 to now | 2027-02-16 |
 | [Divisions](https://www.pbs.gov.pk/wp-content/uploads/census_tables/tables/table_1_punjab_province.pdf) (`divisions.json`) | 30 | Pakistan Bureau of Statistics (PBS) | undated | 2026-11-16 | 2023-03-01 to now | 2027-11-16 |
 | [FBR Digital Invoicing sale types](https://download1.fbr.gov.pk/Docs/20257301172130815TechnicalDocumentationforDIAPIV1.12.pdf) (`fbr-sale-types.json`) | 24 | Federal Board of Revenue (FBR), Pakistan Revenue Automation (PRAL) | 2025-07-24 | 2026-11-23 | 2025-07-24 to now | 2027-02-23 |
-| [Public holidays](https://cabinet.gov.pk) (`holidays.json`) | 7 | Cabinet Division; State Bank of Pakistan (SBP) | undated | 2026-11-16 | 2020-01-01 to now | 2026-12-15 |
+| [Public holidays](https://cabinet.gov.pk) (`holidays.json`) | 7 | Cabinet Division; State Bank of Pakistan (SBP) | undated | 2026-11-16 | 2020-01-01 to now | 2027-01-31 |
 | [Account number to IBAN rules, bank by bank](https://www.mcb.com.pk/iban-tracker-form) (`iban-rules.json`) | 21 | Each bank (see each rule's evidence) | undated | 2026-11-27 | 2026-11-27 to now | 2027-06-01 |
 | [Income tax on salary](https://download1.fbr.gov.pk/Docs/20266291261044366FinanceAct2026.pdf) (`income-tax-slabs.json`) | 8 | Federal Board of Revenue (FBR) | 2026-06-26 | 2026-11-18 | 2019-07-01 to 2027-06-30 | 2027-07-15 |
 | [Mobile network prefixes](https://www.pta.gov.pk/assets/media/nnp_08_final.pdf) (`networks.json`) | 53 | Pakistan Telecommunication Authority (PTA) | 2008 | 2026-11-16 | 2008 to now | 2027-02-16 |
@@ -560,9 +560,9 @@ Balochistan 158, Islamabad 1).
 ## Public holidays (`holidays.json`)
 
 - **Dataset:** `holidays.json` (id `holidays`), 7 records. Calendar years 2020-2026 as observed; later Islamic holidays estimated.
-- **Source:** Cabinet Division; State Bank of Pakistan (SBP), Cabinet Division holiday notifications and SBP circular letters; each date has its own source URL (https://cabinet.gov.pk), undated; retrieved 2026-11-16, checked 2026-11-16.
+- **Source:** Cabinet Division; State Bank of Pakistan (SBP), Cabinet Division holiday notifications and SBP circular letters; each date has its own source URL (https://cabinet.gov.pk), undated; retrieved 2026-11-16, checked 2027-01-01.
 - **Applies:** 2020-01-01 to now.
-- **Next expected update:** 2026-12-15 (each December, when the Cabinet Division issues next year's holidays).
+- **Next expected update:** 2027-01-31 (each December, when the Cabinet Division issues next year's holidays).
 
 Eid ul Fitr, Eid ul Adha, Ashura and Eid Milad un Nabi dates actually observed
 in 2020–2026; each entry has a `source` URL, and every source is a Cabinet

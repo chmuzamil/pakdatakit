@@ -191,13 +191,13 @@ const List<Object?> manifestJson = <Object?>[
         'Cabinet Division holiday notifications and SBP circular letters; each date has its own source URL',
     'sourceDate': null,
     'retrievedAt': '2026-11-16',
-    'checkedAt': '2026-11-16',
+    'checkedAt': '2027-01-01',
     'effectiveFrom': '2020-01-01',
     'effectiveTo': null,
     'coverage':
         'Calendar years 2020-2026 as observed; later Islamic holidays estimated',
     'recordCount': 7,
-    'nextExpectedUpdate': '2026-12-15',
+    'nextExpectedUpdate': '2027-01-31',
     'updateCadence':
         'Each December, when the Cabinet Division issues next year\'s holidays',
     'notes':
